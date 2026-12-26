@@ -27,14 +27,52 @@ async function sauver(){const copie=structuredClone(S);const d=await bdd;
  catch{toast('Enregistrement impossible : la mémoire du téléphone est pleine ou bloquée.')}}
 
 /* ---------- capsules ---------- */
-const TEINTES=[['#c9321f','#fff'],['#1f4e9e','#fff'],['#f4efe0','#10291f'],['#1a7a4c','#fff'],['#e9e9e4','#b92d1a'],['#121212','#f5b81c'],['#7b2440','#fff'],['#e06a1b','#fff'],['#2a8fa8','#fff'],['#c8a24a','#121212']];
+const TEINTES=[['#6d1b27','#f3e2bd'],['#1f4a31','#f3e2bd'],['#ecdcb6','#5a1620'],['#3a2013','#e0b565'],['#e9d8ae','#1f4a31'],['#23303c','#e6cf9c'],['#8c4a1f','#f7ead0'],['#b98a3a','#2c170d'],['#4a1a2c','#e6cf9c'],['#f0e4c8','#3a2013']];
 const DENTS=(()=>{let p='';for(let i=0;i<84;i++){const a=i/84*2*Math.PI,r=47+2.6*Math.cos(21*a);p+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1)}return p+'Z'})();
-function capsule(b){let h=7;for(const c of b.br||b.nom)h=(h*31+c.codePointAt(0))>>>0;const [f,t]=TEINTES[h%TEINTES.length];
+const hache=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h};
+function capsule(b){const [f,t]=TEINTES[hache(b.br||b.nom)%TEINTES.length];
  const mots=b.nom.replace(/[()«»"0-9%.,]/g,' ').split(/[\s\-'’]+/).filter(m=>m&&!/^(la|le|les|de|du|des|the|a|l|d|of|and|et|bière|biere|brasserie|brewery|st|s)$/i.test(m));
- const m=(mots[0]||b.nom).slice(0,11),taille=Math.min(34,Math.floor(118/Math.max(m.length,3)));
+ const m=(mots[0]||b.nom).slice(0,11),taille=Math.min(29,Math.floor(150/Math.max(m.length,3)));
  return `<svg class="cap" viewBox="0 0 100 100" aria-hidden="true"><path d="${DENTS}" fill="${f}"/><path d="${DENTS}" fill="#000" opacity=".22"/><circle cx="50" cy="50" r="41" fill="${f}"/><circle cx="50" cy="50" r="35" fill="none" stroke="${STY[b.style]?.col||'#d9a43a'}" stroke-width="4"/><path d="M19 39A33 33 0 0 1 45 15" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/><text x="50" y="${50+taille*.33}" font-size="${taille}" text-anchor="middle" fill="${t}">${esc(m)}</text></svg>`}
+/* ---------- bouteilles ---------- */
+// Chaque forme : contour du verre, haut du goulot, étiquette (y, hauteur, demi-largeur)
+const FORMES={
+ longue:{d:'M32 18H48V64C48 86 66 90 66 116V226Q66 235 57 235H23Q14 235 14 226V116C14 90 32 86 32 64Z',h:18,e:[128,82,26],col:[46,24]},
+ belge:{d:'M31 62H49V88C49 106 70 108 70 134V224Q70 235 59 235H21Q10 235 10 224V134C10 108 31 106 31 88Z',h:62,e:[142,74,30],col:[78,14]},
+ grande:{d:'M33 16H47V66C47 98 69 104 69 142V223Q69 235 57 235H23Q11 235 11 223V142C11 104 33 98 33 66Z',h:16,e:[142,78,29],col:[40,30]},
+ trapue:{d:'M31 46H49V72C49 96 68 98 68 124V225Q68 235 58 235H22Q12 235 12 225V124C12 98 31 96 31 72Z',h:46,e:[132,84,28],col:[62,18]}};
+const EMB=['M40 0c3 4 8 5 8 10s-4 6-8 6-8-1-8-6 5-6 8-10zM40 16v5','M40 0l2.6 6 6.4.5-5 4.200 1.700 6.300L40 13.700 34.300 17l1.700-6.300-5-4.200 6.400-.5z','M30 14V4l5 4 5-7 5 7 5-4v10zM30 17h20','M40 9c-6-9-13 0-5 3-7 1-2 9 5 2 7 7 12-1 5-2 8-3 1-12-5-3zM40 14l2 7','M40 0v20M40 5l-6-3M40 5l6-3M40 10l-7-3M40 10l7-3M40 15l-7-3M40 15l7-3','M31 2h18v7c0 6-4 9-9 11-5-2-9-5-9-11z'];
+function typeBouteille(b){const s=b.style,h=hache(b.nom+b.br),n=plat(b.nom+' '+b.br);
+ const forme=/grolsch|fischer|flensburger|monchshof|hopus|bernard|tegernsee/.test(n)?'clip':/gueuze|lambic|saison|barrel|special|garde/.test(s)?'grande':(/tripel|dubbel|quad|forte|kriek|oudbruin|blonde|ambree|noel/.test(s)&&/^(BE|FR|LU|NL)$/.test(b.pays))?'belge':/bitter|esb|pale|scotch|stout|porter|red|brown|mild/.test(s)&&h%2?'trapue':'longue';
+ const verre=/lagermx|aromatisee/.test(s)||/newcastle|miller high|sol\b/.test(n)?'clair':/heineken|carlsberg|grolsch|stella artois|beck|pilsner urquell|tuborg|jever|perrier|rolling rock|tsingtao|steinlager|1664|kronenbourg|peroni|gueuze|saison dupont/.test(n)||s==='gueuze'||(/^(pils|lager)$/.test(s)&&h%3===0)?'vert':'brun';
+ return {forme,verre,h}}
+function couper(nom,max){const l=[];for(const m of nom.split(/\s+/)){const d=l.at(-1);if(d&&(d+' '+m).length<=max)l[l.length-1]=d+' '+m;else l.push(m)}if(l.length>3){l.length=3;l[2]=l[2].slice(0,max-1)+'…'}return l}
+function bouteille(b,derriere=0){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'longue':t.forme],[y,H,w]=F.e,h=hache(b.br||b.nom),[fond,encre]=TEINTES[h%TEINTES.length],or=fond==='#b98a3a'?'#5a1620':'#cfa255';
+ const l=couper(b.nom,10),px=Math.min(13,(w*2-5)/(Math.max(...l.map(x=>x.length))*.5)),x0=40-w,L=w*2;
+ const et=[`<rect x="${x0}" y="${y}" width="${L}" height="${H}" rx="3" F/>`,`<ellipse cx="40" cy="${y+H/2}" rx="${w}" ry="${H/2}" F/>`,`<path d="M${x0} ${y+12}Q40 ${y-10} ${40+w} ${y+12}V${y+H-8}Q40 ${y+H+8} ${x0} ${y+H-8}Z" F/>`,`<path d="M${x0} ${y}H${40+w}V${y+H*.62}Q${40+w} ${y+H*.86} 40 ${y+H}Q${x0} ${y+H*.86} ${x0} ${y+H*.62}Z" F/>`][t.h%4];
+ const verre=`<path d="${F.d}" fill="url(#v-${t.verre})"/>`,capsuleH=F.h,cm=y+H*.56;
+ const bouchon=t.forme==='clip'?`<path d="M33 ${capsuleH}q7-14 14 0z" fill="#efe7d6"/><path d="M31 ${capsuleH+12}L33 ${capsuleH-3}Q40 ${capsuleH-12} 47 ${capsuleH-3}L49 ${capsuleH+12}" fill="none" stroke="#b9b2a4" stroke-width="1.600"/><rect x="31" y="${capsuleH-1}" width="18" height="3" fill="#8a2030"/>`
+  :t.forme==='grande'?`<path d="M34 ${capsuleH+2}V${capsuleH-9}q6-5 12 0V${capsuleH+2}z" fill="#b98d5a"/><path d="M32 ${capsuleH+30}V${capsuleH}q8-4 16 0V${capsuleH+30}q-8 4-16 0z" fill="${or}"/><path d="M34 ${capsuleH-9}l12 10M46 ${capsuleH-9}l-12 10" stroke="#d8d0bf" stroke-width="1"/>`
+  :`<path d="M30 ${capsuleH+3}l1.500-9q8.500-3 17 0l1.500 9-2.200 1.500-2.200-1.500-2 1.500-2-1.500-1.600 1.500-1.600-1.500-2 1.500-2-1.500-2.200 1.500z" fill="${fond}" stroke="#0005" stroke-width=".6"/><path d="M33 ${capsuleH-4.500}q4-1.500 7-1.500" stroke="#fff9" fill="none" stroke-width="1.200"/>`;
+ const seule=verre+(t.forme==='grande'?'':`<rect x="32" y="${F.col[0]}" width="16" height="${F.col[1]}" fill="${fond}"/><rect x="32" y="${F.col[0]}" width="16" height="1.500" fill="${or}"/><rect x="32" y="${F.col[0]+F.col[1]-1.500}" width="16" height="1.500" fill="${or}"/>`)+bouchon;
+ const arr=n=>`<g transform="translate(${n===1?-17:17} -5) scale(1 .98)">${seule}<path d="${F.d}" fill="#0b0502" opacity=".5"/></g>`;
+ return `<svg class="bt-svg" viewBox="0 0 80 240" aria-hidden="true"><ellipse cx="40" cy="235" rx="${derriere?50:36}" ry="6" fill="url(#v-sol)"/>${derriere>1?arr(2):''}${derriere?arr(1):''}${seule}
+ ${et.replace('F/>',`fill="${fond}" stroke="${or}" stroke-width="1.600"/>`)}
+ <g transform="translate(0 ${y+7})" fill="none" stroke="${or}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(8 0) scale(.8)" d="${EMB[(h>>>4)%EMB.length]}"/></g>
+ <text text-anchor="middle" font-family="Playball,Georgia,serif" font-size="${px.toFixed(1)}" fill="${encre}">${l.map((x,i)=>`<tspan x="40" y="${(cm+px*.3+(i-(l.length-1)/2)*px*1.05).toFixed(1)}">${esc(x)}</tspan>`).join('')}</text>
+ ${b.abv?`<text x="40" y="${y+H-9}" text-anchor="middle" font-family="Alegreya,Georgia,serif" font-weight="700" font-size="7" fill="${encre}">${fr(b.abv)} %</text>`:''}
+ <path d="${F.d}" fill="url(#v-ombre)"/><path d="M${x0+5} ${y-3}V${y+H+8}" stroke="#fff" stroke-opacity=".3" stroke-width="2.500" stroke-linecap="round"/><path d="M35 ${capsuleH+10}V${F.col[0]+18}" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/></svg>`}
+
+/* ---------- décor ---------- */
+const VOUTE=(()=>{const T=['#8a6f55','#78604b','#957a5d','#6d5744','#83694f'],n=13;let s='';const P=(r,ry,a)=>[(180+r*Math.cos(a)).toFixed(1),(128-ry*Math.sin(a)).toFixed(1)].join(' ');
+ for(let i=0;i<n;i++){const a=Math.PI*(1-i/n),b=Math.PI*(1-(i+1)/n),k=i===6;s+=`<path d="M${P(160,92,a)}L${P(k?190:183,k?126:118,a)}L${P(k?190:183,k?126:118,b)}L${P(160,92,b)}Z" fill="${k?'#a38762':T[i*3%5]}" stroke="#1d120b" stroke-width="2.500" stroke-linejoin="round"/>`}
+ return `<svg class="voute" viewBox="0 0 360 128" aria-hidden="true"><defs><radialGradient id="lueur" cx=".5" cy=".62" r=".6"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".95"/><stop offset=".25" stop-color="#e8963a" stop-opacity=".5"/><stop offset="1" stop-color="#2a1509" stop-opacity="0"/></radialGradient></defs>
+ <path d="M20 129A160 92 0 0 1 340 129Z" fill="#0e0703" opacity=".6"/><path d="M20 129A160 92 0 0 1 340 129Z" fill="url(#lueur)"/>${s}
+ <path d="M180 36V62" stroke="#120a05" stroke-width="2"/><path d="M168 70q12-16 24 0z" fill="#1c100a"/><path d="M169 70h22l-3 28h-16z" fill="#ffd98a"/><path d="M180 78c5 6 4 14 0 16-4-2-5-10 0-16z" fill="#fff6d8"/><path d="M169 70h22l-3 28h-16zM180 70v28" fill="none" stroke="#1c100a" stroke-width="2"/><path d="M168 98h24v4h-24z" fill="#1c100a"/></svg>`})();
+const TONNEAU=x=>`<g transform="translate(${x} 0)"><circle cx="50" cy="50" r="47" fill="#26130a"/><circle cx="50" cy="50" r="43" fill="#7a4a27"/>${[14,26,38,50,62,74,86].map((v,i)=>{const d=Math.sqrt(Math.max(0,41*41-(v-50)**2));return `<path d="M${v} ${50-d}V${50+d}" stroke="#3b2010" stroke-width="1.800"/>`}).join('')}<circle cx="50" cy="50" r="43" fill="none" stroke="#4d4640" stroke-width="5"/><circle cx="50" cy="50" r="45.500" fill="none" stroke="#8b8278" stroke-width="1"/><path d="M12 44H88V58H12z" fill="#5a3318" stroke="#2c170d"/><circle cx="50" cy="78" r="4" fill="#cfa255"/><path d="M47 78h6v12h-6z" fill="#cfa255"/></g>`;
+const SOL=`<svg class="sol" viewBox="0 0 360 112" aria-hidden="true"><path d="M0 92H360V112H0z" fill="#1a0f08"/>${TONNEAU(18)}${TONNEAU(130)}${TONNEAU(242)}<path d="M0 96H360" stroke="#000" stroke-opacity=".5" stroke-width="3"/></svg>`;
 const ligne=(b,extra='')=>{const it=S.items[b.id];return `<button class="lig" data-id="${esc(b.id)}">${capsule(b)}<div><b>${esc(b.nom)}</b><span>${drapeau(b.pays)} ${esc(b.br||'Brasserie inconnue')}</span><span>${esc(STY[b.style]?.nom)}${it?.qty?`<br><span class="ok" style="display:inline">${it.qty} en cave</span>`:''}</span>${extra}</div><em>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':''}</em></button>`};
-const etoiles=n=>`<span style="color:#f5b81c;font-size:17px" aria-label="${fr(n)} sur 5">${'★'.repeat(Math.floor(n))}${n%1?'½':''}</span>`;
+const etoiles=n=>`<span style="color:light-dark(#a8741d,#cfa255);font-size:17px" aria-label="${fr(n)} sur 5">${'★'.repeat(Math.floor(n))}${n%1?'½':''}</span>`;
 
 /* ---------- vues ---------- */
 let vue='cave',ong='cave',nouveau=null;
@@ -48,11 +86,12 @@ function rCave(){
  $('cave-res').textContent=n?`${pl(n,'bouteille')}, ${pl(c.length,'bière différente','bières différentes')}`:'Ta cave à bières numérique';
  $('seg-cave').textContent=`En cave (${c.length})`;$('seg-gout').textContent=`Goûtées (${g.length})`;
  $('seg-cave').setAttribute('aria-pressed',ong==='cave');$('seg-gout').setAttribute('aria-pressed',ong!=='cave');
- if(ong==='cave'){let h=c.length?'':`<div class="vid"><h2>Ton premier casier est vide</h2><p>Choisis une bière dans le catalogue, puis indique combien de bouteilles tu as.</p></div>`;
-  const total=Math.max(12,Math.ceil((c.length+1)/12)*12);
-  for(let i=0;i<total;i+=12){h+='<div class="casier"><div class="poignee"></div><div class="trous">';
-   for(let j=i;j<i+12;j++){const x=c[j];h+=x?`<button class="trou${nouveau===x.b.id?' pop':''}" data-id="${esc(x.b.id)}">${capsule(x.b)}<b>${esc(x.b.nom)}</b><span class="n" aria-label="${pl(x.it.qty,'bouteille')}">${x.it.qty}</span></button>`:`<button class="trou vide" data-aller aria-label="Emplacement vide, ajouter une bière"><i>${j===c.length?'+':''}</i></button>`}
-   h+='</div></div>'}
+ if(ong==='cave'){let h=c.length?'':`<div class="vid"><h2>Ta cave est vide</h2><p>Choisis une bière dans le catalogue, puis indique combien de bouteilles tu as.</p></div>`;
+  const total=Math.max(6,Math.ceil((c.length+1)/3)*3);
+  h+=VOUTE+'<div class="niche">';
+  for(let i=0;i<total;i+=3){const r=[c[i],c[i+1],c[i+2]];
+   h+='<div class="rang">'+r.map((x,k)=>x?`<button class="place${nouveau===x.b.id?' pop':''}" data-id="${esc(x.b.id)}" aria-label="${esc(x.b.nom)}, ${pl(x.it.qty,'bouteille')}">${bouteille(x.b,Math.min(2,x.it.qty-1))}<span class="n">${x.it.qty}</span></button>`:`<button class="place vide" data-aller aria-label="Place libre, ajouter une bière">${i+k===c.length?'<i>+</i>':''}</button>`).join('')+'</div><div class="noms" aria-hidden="true">'+r.map(x=>`<span>${x?esc(x.b.nom):''}</span>`).join('')+'</div>'}
+  h+=SOL+'</div>';
   $('cave-corps').innerHTML=h;nouveau=null}
  else $('cave-corps').innerHTML=g.length?g.map(x=>ligne(x.b,(x.it.rating?etoiles(x.it.rating):'')+(x.it.note?`<q>${esc(x.it.note)}</q>`:''))).join(''):`<div class="vid"><h2>Aucune bière goûtée</h2><p>Ouvre une bière et donne-lui une note : elle apparaîtra ici, même quand tu n'en as plus en cave.</p><button class="bt jaune" data-aller>Ouvrir le catalogue</button></div>`}
 
@@ -98,7 +137,7 @@ function rListe2(){for(const el of document.querySelectorAll('#liste .lig,#off .
 d.addEventListener('click',e=>{if(e.target===d)d.close()});
 function fiche(id){const b=biere(id);if(!b)return;ouvert=id;const it=S.items[id]||{qty:0,rating:0,note:'',bues:[]},s=STY[b.style]||STY.inconnu;
  const infos=[['Brasserie',b.br],['Ville',b.ville],['Pays',nomPays(b.pays)],['Style',s.nom],['Famille',FAM[s.fam]],['Alcool',b.abv||b.style==='sansalcool'?fr(b.abv,2)+' %':''],['Amertume',b.ibu?b.ibu+' IBU':''],['Contenance',b.cont],['Code-barres',b.code]];
- montrer(`<div class="une">${b.photo||b.img?`<img src="${esc(b.photo||b.img)}" alt="${esc(b.nom)}">`:capsule(b)}<h2>${esc(b.nom)}</h2><p>${esc([b.br,nomPays(b.pays)].filter(Boolean).join(', '))} ${drapeau(b.pays)}</p>
+ montrer(`<div class="une">${b.photo||b.img?`<img src="${esc(b.photo||b.img)}" alt="${esc(b.nom)}">`:bouteille(b)}<h2>${esc(b.nom)}</h2><p>${esc([b.br,nomPays(b.pays)].filter(Boolean).join(', '))} ${drapeau(b.pays)}</p>
  <div class="chif"><div><b>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':'?'}</b><small>alcool</small></div><div><b>${b.ibu||'?'}</b><small>IBU</small></div><div><b><svg width="26" height="26" style="vertical-align:-3px"><circle cx="13" cy="13" r="11" fill="${s.col}" stroke="#fff" stroke-width="2"/></svg></b><small>robe</small></div></div></div>
  <div class="corps"><div class="qte"><span>Bouteilles en cave</span><div class="pas"><button data-q="-1" aria-label="Retirer une bouteille">−</button><output id="qn">${it.qty}</output><button data-q="1" aria-label="Ajouter une bouteille">+</button></div></div>
  <button class="bt jaune" id="bue" ${it.qty?'':'hidden'}>J'en ai bu une</button>
@@ -185,5 +224,5 @@ for(const i of ['f-pays','f-style','f-abv','f-tri'])$(i).addEventListener('chang
  $('f-pays').innerHTML='<option value="">Tous les pays</option>'+Object.keys(cp).sort((a,b)=>nomPays(a).localeCompare(nomPays(b),'fr')).map(c=>`<option value="${c}">${esc(nomPays(c))} (${cp[c]})</option>`).join('');
  $('f-style').innerHTML='<option value="">Tous les styles</option>'+Object.entries(STY).sort((a,b)=>a[1].nom.localeCompare(b[1].nom,'fr')).map(([k,s])=>`<option value="${k}">${esc(s.nom)}</option>`).join('');
  rendre()})();
-if('serviceWorker' in navigator&&self===top&&location.hostname.endsWith('github.io')||location.hostname==='localhost')navigator.serviceWorker?.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&self===top&&location.hostname.endsWith('github.io')||location.hostname==='localhost'){const sw=navigator.serviceWorker;if(sw){const avant=!!sw.controller;sw.register('sw.js').catch(()=>{});sw.addEventListener('controllerchange',()=>{if(avant&&!d.open)location.reload()})}}
 }

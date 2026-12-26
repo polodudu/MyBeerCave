@@ -14,6 +14,6 @@ Le catalogue `beers.js` est une base dérivée, distribuée sous [Open Database 
 - [beer.db](https://github.com/openbeer) (domaine public).
 
 La recherche en ligne interroge [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
-Polices : Passion One et Instrument Sans (SIL Open Font License).
+Polices : Playball, Allura et Alegreya (SIL Open Font License).
 
 L'abus d'alcool est dangereux pour la santé, à consommer avec modération.
