@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>MyBeerCave</title>
+<meta name="claude:search" content="MyBeerCave est une cave à bières numérique pour téléphone, en français. On cherche une bière dans un catalogue mondial, on la range dans un casier jaune où chaque bière est une capsule, puis on la note et on écrit son avis. Carnet de dégustation, inventaire de bouteilles.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Ma cave à bières numérique"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3b30"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="MyBeerCave"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png"><link rel="stylesheet" href="style.css">
+</head><body>
+<main>
+<section id="cave">
+ <header class="tete"><div class="wrap"><h1>MyBeerCave</h1><p id="cave-res">&nbsp;</p></div></header>
+ <div class="wrap"><div class="seg"><button id="seg-cave" aria-pressed="true">En cave</button><button id="seg-gout" aria-pressed="false">Goûtées</button></div><div id="cave-corps"></div></div>
+</section>
+<section id="catalogue" hidden>
+ <header class="tete"><div class="wrap"><h1>Catalogue</h1></div></header>
+ <div class="outils"><div class="wrap">
+  <div class="rech"><input id="q" type="search" placeholder="Bière, brasserie, ville…" aria-label="Chercher une bière" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button id="b-filtres" aria-expanded="false">Filtres</button></div>
+  <div class="puces" id="fam"></div>
+  <div class="filtres" id="filtres" hidden>
+   <label>Pays<select id="f-pays"></select></label>
+   <label>Style<select id="f-style"></select></label>
+   <label>Alcool<select id="f-abv"><option value="">Tous les degrés</option><option value="0-0.6">Sans alcool</option><option value="0.7-4.5">Moins de 4,5°</option><option value="4.5-6">De 4,5 à 6°</option><option value="6-8">De 6 à 8°</option><option value="8-99">8° et plus</option></select></label>
+   <label>Trier par<select id="f-tri"><option value="">Les plus connues</option><option value="nom">Nom</option><option value="abv">Degré, du plus fort</option><option value="abv2">Degré, du plus léger</option></select></label>
+  </div></div></div>
+ <div class="wrap"><p class="compte" id="compte" role="status"></p><div id="liste"></div><div id="fin"></div>
+  <div class="bas"><div id="off"></div><button class="bt sec" id="b-ligne">Chercher sur Open Food Facts</button><button class="bt" id="b-ajout">Ajouter une bière à la main</button></div></div>
+</section>
+<section id="bilan" hidden>
+ <header class="tete"><div class="wrap"><h1>Bilan</h1></div></header>
+ <div class="wrap" id="bilan-corps"></div>
+</section>
+</main>
+<nav aria-label="Navigation"><div>
+<button data-v="cave" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3zM8 5h8v3H8zM3 14h18M9 8v12M15 8v12"/></svg>Ma cave</button>
+<button data-v="catalogue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>Catalogue</button>
+<button data-v="bilan"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Bilan</button>
+</div></nav>
+<dialog id="dlg" aria-label="Fiche de la bière"></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<input type="file" id="imp" accept=".json,application/json" hidden>
+<script src="beers.js"></script><script src="app.js"></script>
+</body></html>
