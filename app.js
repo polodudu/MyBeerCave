@@ -13,7 +13,7 @@ const FAM={blonde:'Blondes',ambree:'Ambrées',brune:'Brunes et noires',blanche:'
 const STY={}; for(const [k,nom,fam,col,gout,temp,verre,accords] of DB.styles) STY[k]={nom,fam,col,gout,temp,verre,accords};
 const base=new Map();
 for(const [id,nom,b,s,abv,ibu,src,desc] of DB.beers){const [br,pays,ville]=DB.breweries[b];base.set(id,{id,nom,br,pays,ville,style:DB.styles[s][0],abv,ibu,src,desc:desc||''})}
-let S={v:1,items:{},custom:{},edits:{},photos:{},bars:{custom:{},infos:{}}}, tmp=new Map(), tous=[];
+let S={v:1,items:{},custom:{},edits:{},photos:{},bars:{custom:{},infos:{},favoris:[],photos:{},piliers:{}},geo:{}}, tmp=new Map(), tous=[];
 const biere=id=>{const b=S.custom[id]||base.get(id)||tmp.get(id);return b&&S.edits[id]?{...b,...S.edits[id],modif:true}:b};
 function indexer(){tous=[...Object.keys(S.custom),...base.keys()].map(biere);for(const b of tous){b.cle=plat([b.nom,b.br,b.ville,nomPays(b.pays),STY[b.style]?.nom].join(' '));b.cn=plat(b.nom)}}
 
@@ -122,6 +122,54 @@ function rMenu(){const e=entrees(),c=e.filter(x=>x.it.qty>0).length,g=e.filter(x
 
 /* ---------- bars ---------- */
 const ACT={flechettes:['Fléchettes','<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.500"/><path d="m11 13 9-9M17 4v3h3"/>'],billard:['Billard','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="4"/><path d="M11.500 8.500h1v3"/>'],matchs:['Matchs à la télé','<path d="M3 5h18v12H3zM8 21h8M12 17v4"/><circle cx="12" cy="11" r="3"/>'],concerts:['Concerts','<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>'],karaoke:['Karaoké','<circle cx="15" cy="8" r="5"/><path d="M11 11 4 20M12 4.500l6.500 6.500"/>'],societe:['Jeux de société','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h0M15.500 8.500h0M12 12h0M8.500 15.500h0M15.500 15.500h0" stroke-width="3"/>'],babyfoot:['Baby-foot','<path d="M3 8h18v9H3zM1 12h22M8 8v9M16 8v9"/>'],flipper:['Flipper','<path d="M6 21V6a6 4 0 0 1 12 0v15zM9 17l3 1.500L15 17"/><circle cx="12" cy="9" r="2"/>'],bowling:['Bowling','<circle cx="9" cy="15" r="6"/><path d="M8 13h0M11 13h0M17 21c2-4 0-6 0-9s1-3 1-5a1.700 1.700 0 0 0-3.400 0"/>'],quiz:['Soirées quiz','<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-1 .5-1 1-1 2M12 17h0"/>'],terrasse:['Terrasse','<path d="M3 10a9 6 0 0 1 18 0zM12 10v11M8 21h8"/>'],manger:['On peut y manger','<path d="M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 21V3c-3 2-3 7-3 10h3"/>']};
+/* ---------- bars : favoris, distance, photos, Pilier d'or ---------- */
+const ACT_AUTRE='<circle cx="12" cy="12" r="9"/><path d="m12 7 1.500 3.500 3.700.300-2.800 2.400.900 3.600L12 14.800l-3.300 2 .900-3.600-2.800-2.400 3.700-.300z"/>',CHOPE='<path d="M5 9h10v11H5zM15 12h4v5h-4M5 9a3 3 0 0 1 3-5 4 4 0 0 1 6 1 2.600 2.600 0 0 1 1 4M8.500 12.500v4M11.500 12.500v4"/>',ETOILE='<path d="m12 3 2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 16.900 6.400 20l1.300-6.200L3 9.500l6.300-.700z"/>';
+// Une activité libre s'écrit « x:Pétanque »
+const actNom=a=>ACT[a]?.[0]||(a.startsWith('x:')?a.slice(2):''),actPicto=a=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ACT[a]?.[1]||ACT_AUTRE}</svg>`;
+const actOk=a=>typeof a==='string'&&(ACT[a]||/^x:.{1,40}$/.test(a));
+function changerBar(id,o){if(ajouteBar(id))Object.assign(S.bars.custom[id],o);else S.bars.infos[id]={...S.bars.infos[id],...o};sauver()}
+const estFavori=id=>S.bars.favoris.includes(id);
+function favori(id){const f=S.bars.favoris,i=f.indexOf(id);i<0?f.push(id):f.splice(i,1);sauver();toast(i<0?'Ajouté à tes favoris':'Enlevé de tes favoris')}
+const btFavori=(id,nom,cl='')=>`<button class="fav ${cl}" data-fav="${esc(id)}" aria-pressed="${estFavori(id)}" aria-label="${estFavori(id)?'Enlever':'Ajouter'} ${esc(nom)} ${estFavori(id)?'des':'aux'} favoris"><svg viewBox="0 0 24 24" aria-hidden="true">${ETOILE}</svg></button>`;
+
+let pos=null,posRefus=false,posT=0;
+function localiser(force){if(!navigator.geolocation){posRefus=true;return}if(!force&&(posRefus||Date.now()-posT<120000))return;posT=Date.now();
+ navigator.geolocation.getCurrentPosition(p=>{pos=[p.coords.latitude,p.coords.longitude];posRefus=false;majDistances();situer()},e=>{posRefus=true;posT=0;if(force)toast(e.code===1?'Autorise la position pour ce site dans les réglages du téléphone, puis réessaie.':'Position introuvable pour le moment. Réessaie dehors ou active le GPS.');if(vue==='bars'&&ville&&!d.open)rBars()},{maximumAge:120000,timeout:12000})}
+const cleAdr=b=>[b.adr,b.v].join('|');
+function ouEst(b){const o=BARS.find(x=>x.id===b.id);if(o?.p&&(b.adr||'')===(o.adr||'')&&b.v===o.v)return o.p;const g=S.geo[b.id];return g?.q===cleAdr(b)?g.p:undefined}
+function km(b){const p=ouEst(b);if(!pos||!p)return null;const r=Math.PI/180,a=Math.sin((p[0]-pos[0])*r/2)**2+Math.cos(pos[0]*r)*Math.cos(p[0]*r)*Math.sin((p[1]-pos[1])*r/2)**2;return 12742*Math.asin(Math.sqrt(a))}
+const txtKm=b=>{const k=km(b);return k===null?'':k<.1?'moins de 0,1 km':fr(k,k<10?1:0)+' km'};
+function majDistances(){for(const e of document.querySelectorAll('[data-km]')){const b=leBar(e.dataset.km);e.textContent=b?txtKm(b):''}const x=$('b-pos');if(x)x.hidden=!!pos}
+// Position des bars sans coordonnées : service public d'adresses, une seule fois par bar
+const INSEE={Quimper:'29232','Bénodet':'29006',Fouesnant:'29058',Penmarch:'29158'};let situant=false;
+async function situer(){if(situant||!navigator.onLine)return;situant=true;let n=0;
+ try{for(const b of lesBars()){if(ouEst(b)!==undefined||!b.adr||ville&&b.v!==ville)continue;
+  const q=b.adr.split(',')[0],r=await fetch('https://data.geopf.fr/geocodage/search?limit=1&q='+encodeURIComponent(INSEE[b.v]?q:q+' '+b.v)+(INSEE[b.v]?'&citycode='+INSEE[b.v]:''));if(!r.ok)break;
+  const f=(await r.json()).features?.[0],c=f?.geometry?.coordinates,ok=c&&f.properties.score>.5&&['housenumber','street'].includes(f.properties.type);S.geo[b.id]={q:cleAdr(b),p:ok?[c[1],c[0]]:null};n++;majDistances();await new Promise(r=>setTimeout(r,60))}}catch{}
+ situant=false;if(n)sauver()}
+
+// Les photos ont chacune leur case de stockage, pour ne pas alourdir le reste
+const kv=async(mode,f)=>{const b=await bdd;if(!b)throw Error('stockage');return new Promise((ok,non)=>{const t=b.transaction('kv',mode),q=f(t.objectStore('kv'));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>non(t.error)})};
+const lirePhoto=id=>kv('readonly',s=>s.get('photo:'+id)),poserFichier=(id,x)=>kv('readwrite',s=>s.put(x,'photo:'+id)),oterFichier=id=>kv('readwrite',s=>s.delete('photo:'+id)).catch(()=>{});
+async function reduire(f,max=1280){const u=URL.createObjectURL(f);try{const i=new Image();i.src=u;await i.decode();const k=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*k);c.height=Math.round(i.height*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.8)}finally{URL.revokeObjectURL(u)}}
+const neuf=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const album=id=>S.bars.photos[id]||[],pilier=id=>S.bars.piliers[id];
+function chargerPhotos(){for(const i of d.querySelectorAll('img[data-ph]'))lirePhoto(i.dataset.ph).then(x=>{if(x)i.src=x;else i.alt='Photo introuvable'}).catch(()=>{i.alt='Photo introuvable'})}
+async function ajouterPhotos(id,fichiers){let n=0;toast('Ajout en cours…');for(const f of fichiers)try{const p=neuf();await poserFichier(p,await reduire(f));(S.bars.photos[id]??=[]).push(p);n++}catch{}
+ sauver();navigator.storage?.persist?.();toast(n===fichiers.length?pl(n,'photo ajoutée','photos ajoutées'):'Une photo n’a pas pu être ajoutée. Le téléphone est peut-être plein.');if(d.dataset.bar===id)resterBar(id)}
+async function photoPilier(id,f){try{const p=neuf();await poserFichier(p,await reduire(f,900));const v=pilier(id);if(v?.p)oterFichier(v.p);S.bars.piliers[id]={nom:v?.nom||'',p};sauver();toast('Le Pilier d’or est en place');if(d.dataset.bar===id)resterBar(id)}catch{toast('Cette photo ne peut pas être ajoutée. Essaie avec une autre.')}}
+const resterBar=id=>{const y=d.scrollTop;ficheBar(id);d.scrollTop=y};
+const ouvrirFichier=(id,txt,plusieurs)=>`<label class="bt sec ajph">${txt}<input type="file" accept="image/*" data-pour="${id}"${plusieurs?' multiple':''}></label>`;
+function voirPhoto(bar,p){const or=pilier(bar)?.p===p;montrer(`<div class="corps"><button class="bt sec" data-bar="${esc(bar)}" style="width:auto;justify-self:start">‹ Retour au bar</button><img class="grande" data-ph="${esc(p)}" alt="Photo prise au bar ${esc(leBar(bar)?.nom)}"><button class="bt sup" data-phsuppr="${esc(p)}" data-phbar="${esc(bar)}">${or?'Enlever cette photo du Pilier d’or':'Supprimer cette photo'}</button></div>`);chargerPhotos();d.scrollTop=0}
+function supprPhoto(bar,p){if(pilier(bar)?.p===p)delete S.bars.piliers[bar];else S.bars.photos[bar]=album(bar).filter(x=>x!==p);oterFichier(p);sauver();toast('Photo supprimée');ficheBar(bar)}
+const toutesPhotos=b=>[...Object.values(b.photos).flat(),...Object.values(b.piliers).map(x=>x.p)].filter(Boolean);
+
+// Ajouts directs depuis la fiche du bar
+function ajoutPression(id){$('zone-p').innerHTML='<div class="form"><label>Quelle bière ?<input id="fp-q" autocomplete="off" placeholder="Tape son nom"></label><div class="sugg" id="fp-s"></div></div>';$('fp-q').focus()}
+function ajoutActivite(id){const b=leBar(id);$('zone-a').innerHTML=`<div class="tags">${Object.keys(ACT).filter(a=>!b.act.includes(a)).map(a=>`<button data-actplus="${a}">${actPicto(a)}${ACT[a][0]}</button>`).join('')}</div><form class="form" id="fa" style="margin-top:12px"><label>Autre activité<input id="fa-t" maxlength="40" placeholder="Pétanque, blind test…"></label><button class="bt">Ajouter cette activité</button></form>`}
+function plusActivite(id,a){const b=leBar(id);if(!actOk(a)||b.act.some(x=>plat(actNom(x))===plat(actNom(a)))){toast('Cette activité y est déjà');return}changerBar(id,{act:[...b.act,a]});toast(actNom(a)+' : ajouté');resterBar(id)}
+function plusPression(id,x){const b=leBar(id);if(b.bi.some(y=>x[1]&&y[1]===x[1]||plat(y[0])===plat(x[0]))){toast('Cette bière y est déjà');return}changerBar(id,{bi:[...b.bi,x]});toast(x[0]+' : ajoutée');resterBar(id)}
+
 let ville='',filtreBar='',retourBar='',futs=[];
 const ajouteBar=id=>S.bars.custom[id];
 function leBar(id){const o=ajouteBar(id)||BARS.find(b=>b.id===id);return o&&{act:[],bi:[],...o,...S.bars.infos[id],perso:!!S.bars.infos[id]||!!ajouteBar(id)}}
@@ -133,38 +181,41 @@ function rBars(){const l=lesBars();
  if(!ville){$('bars-titre').textContent='Bars';$('bars-sous').textContent='Choisis ta ville';
   $('bars-corps').innerHTML=villes(l).map((v,i)=>enseigne(`data-ville="${esc(v)}"`,PICTO.bars,v,pl(l.filter(b=>b.v===v).length,'bar'),['','bord','verte'][i%3])).join('')
    +`<div class="bas">${l.some(b=>b.perso)?'<button class="bt sec" id="b-partage">Envoyer mes ajouts de bars</button>':''}<button class="bt" id="b-bar">Ajouter un bar oublié</button><p>Listes établies en décembre 2026 avec OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL), les offices de tourisme et des annuaires. Un bar a pu fermer ou changer depuis.</p></div>`;return}
- const m=l.filter(b=>b.v===ville).sort((a,b)=>triBar(a.nom).localeCompare(triBar(b.nom),'fr'));
+ const m=l.filter(b=>b.v===ville).sort((a,b)=>estFavori(b.id)-estFavori(a.id)||triBar(a.nom).localeCompare(triBar(b.nom),'fr'));
  const f=[['','Tous'],...(m.some(aPression)?[['pression','Pressions connues']]:[]),...Object.entries(ACT).filter(([k])=>m.some(b=>b.act.includes(k))).map(([k,a])=>[k,a[0]])];if(!f.some(x=>x[0]===filtreBar))filtreBar='';
  const vus=m.filter(b=>!filtreBar||(filtreBar==='pression'?aPression(b):b.act.includes(filtreBar)));
  $('bars-titre').textContent=ville;$('bars-sous').textContent=pl(vus.length,'bar');
  $('bars-corps').innerHTML=`<button class="retour" data-villes>‹ Toutes les villes</button><div class="puces">${f.map(([k,n])=>`<button data-fb="${k}" aria-pressed="${k===filtreBar}">${n}</button>`).join('')}</div>`
-  +(vus.map(b=>{const jeux=b.act.filter(a=>a!=='terrasse'&&a!=='manger'&&ACT[a]);return `<button class="bar" data-bar="${esc(b.id)}"><b>${esc(b.nom)}</b><span>${esc(b.adr||'Adresse à compléter')}</span>${jeux.length||aPression(b)?`<div class="tags">${b.bi.length?`<i class="pr">${pl(b.bi.length,'pression')}</i>`:b.lib?'<i class="pr">Pressions</i>':''}${jeux.map(a=>`<i>${ACT[a][0]}</i>`).join('')}</div>`:''}</button>`}).join('')||'<div class="vid"><h2>Aucun bar</h2><p>Aucun bar connu avec ce filtre pour le moment.</p></div>')
-  +`<div class="bas"><button class="bt" id="b-bar">Ajouter un bar oublié</button></div>`}
-function ficheBar(id){const b=leBar(id);if(!b)return;ouvert=null;retourBar='';const act=b.act.filter(a=>ACT[a]),info=S.bars.infos[id];
- const pression=(b.lib&&!b.bi.length?`<p class="acompl">${esc(b.lib)}. Aucun nom de bière trouvé.</p>`:'')
+  +`<button class="bt sec" id="b-pos" style="margin-bottom:12px"${posRefus&&!pos?'':' hidden'}>Afficher les distances</button>`
+  +(vus.map(b=>{const jeux=b.act.filter(a=>a!=='terrasse'&&a!=='manger'&&actNom(a)),noms=[...(aPression(b)?['Pressions connues']:[]),...jeux.map(actNom)];return `<div class="barx"><button class="bar" data-bar="${esc(b.id)}"><b>${esc(b.nom)}</b><span>${esc(b.adr||'Adresse à compléter')}</span><span class="pied"><span class="pictos"${noms.length?` role="img" aria-label="${esc(noms.join(', '))}"`:''}>${aPression(b)?`<svg viewBox="0 0 24 24" aria-hidden="true">${CHOPE}</svg>`:''}${jeux.map(actPicto).join('')}</span><small data-km="${esc(b.id)}">${txtKm(b)}</small></span></button>${btFavori(b.id,b.nom)}</div>`}).join('')||'<div class="vid"><h2>Aucun bar</h2><p>Aucun bar connu avec ce filtre pour le moment.</p></div>')
+  +`<div class="bas"><button class="bt" id="b-bar">Ajouter un bar oublié</button></div>`;localiser();if(pos)situer()}
+function ficheBar(id){const b=leBar(id);if(!b)return;ouvert=null;retourBar='';const act=b.act.filter(actNom),pi=pilier(id),info=S.bars.infos[id];
+ const pression=(b.lib?`<p class="acompl">${esc(b.lib)}.</p>`:'')
   +b.bi.map(([n,k])=>{const x=k&&biere(k);return x?ligne(x):`<div class="libre"><div>${esc(n)}<small>Pas de fiche précise dans le catalogue</small></div></div>`}).join('')
-  +(b.bi.length?`<p class="src" style="margin-top:8px">${info||ajouteBar(id)?'Liste mise à jour par toi.':`Relevé ${b.date?'de '+esc(b.date):'non daté'}, les fûts ont pu changer.`}</p>`:b.lib?'':'<p class="acompl">À compléter : aucune source ne donne les pressions de ce bar.</p>');
- montrer(`<div class="une"><h2 style="padding:18px 40px 0">${esc(b.nom)}</h2><p>${esc([b.adr,b.v].filter(Boolean).join(', '))}</p></div><div class="corps">
+  +(b.bi.length?`<p class="src" style="margin-top:8px">${info?.bi||ajouteBar(id)?'Liste complétée par toi.':`Relevé ${b.date?'de '+esc(b.date):'non daté'}, les fûts ont pu changer.`}</p>`:b.lib?'':'<p class="acompl">À compléter : aucune source ne donne les pressions de ce bar.</p>');
+ montrer(`<div class="une"><h2 style="padding:18px 40px 0">${esc(b.nom)}</h2><p>${esc([b.adr,b.v].filter(Boolean).join(', '))}</p><p data-km="${esc(id)}">${txtKm(b)}</p>${btFavori(id,b.nom,'large')}</div><div class="corps">
  ${b.doute&&!info?'<p class="acompl">Adresse trouvée dans une source ancienne ou incomplète : vérifie que le bar est toujours ouvert.</p>':''}${b.note?`<p>${esc(b.note)}</p>`:''}
- <div><h3>À la pression</h3>${pression}</div>
- <div><h3>Sur place</h3>${act.length?`<ul class="acts">${act.map(a=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${ACT[a][1]}</svg>${ACT[a][0]}</li>`).join('')}</ul>${info||ajouteBar(id)?'':'<p class="src" style="margin-top:8px">Il peut y avoir d’autres activités non signalées.</p>'}`:'<p class="acompl">À compléter : aucune activité signalée.</p>'}</div>
+ <div><h3>À la pression</h3>${pression}<div id="zone-p"><button class="bt sec plus" data-pplus>+ Ajouter une pression</button></div></div>
+ <div><h3>Sur place</h3>${act.length?`<ul class="acts">${act.map(a=>`<li>${actPicto(a)}${esc(actNom(a))}</li>`).join('')}</ul>${info?.act||ajouteBar(id)?'':'<p class="src" style="margin-top:8px">Il peut y avoir d’autres activités non signalées.</p>'}`:'<p class="acompl">À compléter : aucune activité signalée.</p>'}<div id="zone-a"><button class="bt sec plus" data-aplus>+ Ajouter une activité</button></div></div>
+ <div class="pilier"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18h16M4 18 3 7l5 4 4-7 4 7 5-4-1 11"/></svg><h3>Le Pilier d'or</h3>${pi?`<button class="cadre" data-voir="${esc(pi.p)}"><img data-ph="${esc(pi.p)}" alt="Le Pilier d'or du bar"></button><input id="pi-nom" maxlength="40" value="${esc(pi.nom)}" placeholder="Son nom ou son surnom" aria-label="Nom du Pilier d'or">`:'<div class="cadre videp">?</div><p>Qui mérite sa place au comptoir ?</p>'}${ouvrirFichier('pilier',pi?'Changer la photo':'Ajouter sa photo')}<small>Demande-lui son accord. La photo reste sur ton téléphone.</small></div>
+ <div><h3>Mes photos</h3>${album(id).length?`<div class="album">${album(id).map(p=>`<button data-voir="${esc(p)}"><img data-ph="${esc(p)}" alt="Photo du bar"></button>`).join('')}</div>`:''}${ouvrirFichier('album','+ Ajouter des photos',1)}</div>
  ${b.h?`<div><h3>Horaires</h3><p style="white-space:pre-line">${esc(b.h)}</p></div>`:''}
  <div class="form"><a class="bt lienb" href="https://www.google.com/maps/search/?api=1&amp;query=${encodeURIComponent([b.nom,b.adr,b.v].filter(Boolean).join(', '))}" target="_blank" rel="noopener">Itinéraire</a>${b.tel?`<a class="bt sec lienb" href="tel:${esc(b.tel.replace(/[^\d+]/g,''))}">Appeler le ${esc(b.tel)}</a>`:''}<button class="bt sec" data-barmodif="${esc(id)}">Compléter ou corriger ce bar</button>${ajouteBar(id)?`<button class="bt sup" data-barsuppr="${esc(id)}">Supprimer ce bar</button>`:info?`<button class="bt sup" data-barorigine="${esc(id)}">Annuler mes modifications</button>`:''}</div>
- ${b.src?`<p class="src">Sources : ${esc(b.src.join(', '))}.</p>`:''}</div>`);d.dataset.bar=id;d.scrollTop=0}
+ ${b.src?`<p class="src">Sources : ${esc(b.src.join(', '))}.</p>`:''}</div>`);d.dataset.bar=id;chargerPhotos();d.scrollTop=0}
 const rFuts=()=>{$('futs').innerHTML=futs.map(([n],i)=>`<div class="fut"><span>${esc(n)}</span><button type="button" data-futoter="${i}" aria-label="Enlever ${esc(n)}">✕</button></div>`).join('')};
 function formBar(id){const b=id?leBar(id):{nom:'',adr:'',v:ville||BARS[0].v,tel:'',h:'',note:'',act:[],bi:[]};futs=b.bi.map(x=>[...x]);ouvert=null;
  montrer(`<form class="corps form" id="fb" data-id="${esc(id||'')}"><h2 style="font-size:32px;padding-right:56px">${id?'Compléter '+esc(b.nom):'Ajouter un bar'}</h2>
  <label>Nom du bar<input name="nom" id="fb-nom" required maxlength="80" value="${esc(b.nom)}"></label><label>Ville<input name="v" id="fb-v" required maxlength="60" list="fb-villes" value="${esc(b.v)}"></label><datalist id="fb-villes">${villes(lesBars()).map(v=>`<option value="${esc(v)}">`).join('')}</datalist><label>Adresse<input name="adr" id="fb-adr" maxlength="120" value="${esc(b.adr)}"></label>
  <h3>À la pression</h3><div id="futs"></div><label>Ajouter une bière<input id="fb-q" autocomplete="off" placeholder="Tape son nom"></label><div class="sugg" id="fb-s"></div>
- <h3>Sur place</h3><div class="coche">${Object.entries(ACT).map(([k,a])=>`<label><input type="checkbox" name="act" value="${k}"${b.act.includes(k)?' checked':''}>${a[0]}</label>`).join('')}</div>
+ <h3>Sur place</h3><div class="coche">${Object.entries(ACT).map(([k,a])=>`<label><input type="checkbox" name="act" value="${k}"${b.act.includes(k)?' checked':''}>${a[0]}</label>`).join('')}${b.act.filter(a=>!ACT[a]).map(a=>`<label><input type="checkbox" name="act" value="${esc(a)}" checked>${esc(actNom(a))}</label>`).join('')}</div>
  <label>Horaires<textarea name="h" id="fb-h" maxlength="300" style="min-height:76px">${esc(b.h)}</textarea></label><label>Téléphone<input name="tel" id="fb-tel" inputmode="tel" maxlength="20" value="${esc(b.tel)}"></label><label>Remarque<textarea name="note" id="fb-note" maxlength="500" style="min-height:76px">${esc(b.note)}</textarea></label>
  <button class="bt">Enregistrer le bar</button></form>`);rFuts();d.scrollTop=0}
-function suggerer(txt){const q=plat(txt),m=q.split(' ').filter(Boolean);if(!m.length){$('fb-s').innerHTML='';return}
+function suggerer(txt,ici){const Z=$(ici);const q=plat(txt),m=q.split(' ').filter(Boolean);if(!m.length){Z.innerHTML='';return}
  const l=tous.filter(b=>m.every(x=>b.cle.includes(x))).sort((a,b)=>(b.cn.startsWith(q)-a.cn.startsWith(q))||a.src-b.src).slice(0,6);
- $('fb-s').innerHTML=l.map(b=>`<button type="button" data-futplus="${esc(b.id)}">${esc(b.nom)} <small>${esc(b.br)}</small></button>`).join('')+`<button type="button" data-futlibre>Ajouter « ${esc(txt.trim())} » tel quel</button>`}
+ Z.innerHTML=l.map(b=>`<button type="button" data-futplus="${esc(b.id)}">${esc(b.nom)} <small>${esc(b.br)}</small></button>`).join('')+`<button type="button" data-futlibre>Ajouter « ${esc(txt.trim())} » tel quel</button>`}
 function garderBar(f){const v=new FormData(f),t=k=>String(v.get(k)||'').trim(),o={nom:t('nom'),v:t('v'),adr:t('adr'),tel:t('tel'),h:t('h'),note:t('note'),act:v.getAll('act'),bi:futs};if(!o.nom||!o.v)return;
  let id=f.dataset.id;if(!id){id='monbar'+Date.now().toString(36);S.bars.custom[id]={id,...o}}else if(ajouteBar(id))Object.assign(S.bars.custom[id],o);else S.bars.infos[id]=o;sauver();toast('Bar enregistré');ficheBar(id)}
-async function partagerBars(){const t='Mes ajouts de bars MyBeerCave\n\n'+lesBars().filter(b=>b.perso).map(b=>`${b.nom} (${[b.adr,b.v].filter(Boolean).join(', ')})\nPressions : ${b.bi.map(x=>x[0]).join(', ')||'à compléter'}\nSur place : ${b.act.map(a=>ACT[a]?.[0]).filter(Boolean).join(', ')||'à compléter'}${b.h?'\nHoraires : '+b.h.replace(/\n/g,' / '):''}${b.tel?'\nTéléphone : '+b.tel:''}${b.note?'\nRemarque : '+b.note:''}`).join('\n\n');
+async function partagerBars(){const t='Mes ajouts de bars MyBeerCave\n\n'+lesBars().filter(b=>b.perso).map(b=>`${b.nom} (${[b.adr,b.v].filter(Boolean).join(', ')})\nPressions : ${b.bi.map(x=>x[0]).join(', ')||'à compléter'}\nSur place : ${b.act.map(actNom).filter(Boolean).join(', ')||'à compléter'}${b.h?'\nHoraires : '+b.h.replace(/\n/g,' / '):''}${b.tel?'\nTéléphone : '+b.tel:''}${b.note?'\nRemarque : '+b.note:''}`).join('\n\n');
  if(navigator.share)try{await navigator.share({text:t});return}catch(x){if(x.name==='AbortError')return}
  try{await navigator.clipboard.writeText(t);toast('Texte copié, colle-le où tu veux')}catch{toast('Le partage ne marche pas sur ce navigateur')}}
 
@@ -239,8 +290,9 @@ function form(id){const b=id?biere(id):{nom:$('q').value.trim().replace(/^\d+$/,
  <label>Photo<input type="file" id="ph" accept="image/*"></label><img id="phv" alt="" style="max-height:160px;border-radius:12px;justify-self:start" ${photo?`src="${esc(photo)}"`:'hidden'}>
  <button class="bt">${id?'Enregistrer':'Ajouter la bière'}</button></form>`);d.scrollTop=0}
 d.addEventListener('change',async e=>{if(e.target.id!=='ph'||!e.target.files[0])return;try{const u=URL.createObjectURL(e.target.files[0]),i=new Image();i.src=u;await i.decode();const k=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);$('phv').src=photo;$('phv').hidden=false}catch{toast('Cette photo ne peut pas être lue. Essaie avec une autre.')}});
-d.addEventListener('input',e=>{if(e.target.id==='fb-q')suggerer(e.target.value)});
-d.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fb'){garderBar(e.target);return}const f=e.target,v=Object.fromEntries(new FormData(f)),num=x=>Math.max(0,parseFloat(String(x).replace(',','.'))||0);
+d.addEventListener('input',e=>{if(e.target.id==='fb-q')suggerer(e.target.value,'fb-s');else if(e.target.id==='fp-q')suggerer(e.target.value,'fp-s');else if(e.target.id==='pi-nom'){const v=pilier(d.dataset.bar);if(v){v.nom=e.target.value.trim();clearTimeout(d.t);d.t=setTimeout(sauver,300)}}});
+d.addEventListener('change',e=>{const t=e.target,id=d.dataset.bar;if(!t.dataset.pour||!t.files.length||!id)return;t.dataset.pour==='pilier'?photoPilier(id,t.files[0]):ajouterPhotos(id,[...t.files])});
+d.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='fa'){const v=$('fa-t').value.trim();if(v)plusActivite(d.dataset.bar,(Object.entries(ACT).find(([,a])=>plat(a[0])===plat(v))||['x:'+v])[0]);return}if(e.target.id==='fb'){garderBar(e.target);return}const f=e.target,v=Object.fromEntries(new FormData(f)),num=x=>Math.max(0,parseFloat(String(x).replace(',','.'))||0);
  const o={nom:v.nom.trim(),br:v.br.trim(),ville:v.ville.trim(),pays:v.pays,style:v.style,abv:Math.min(num(v.abv),70),desc:v.desc.trim(),...(photo?{photo}:{})};if(!o.nom)return;
  let id=f.dataset.id;if(!id){id='moi'+Date.now().toString(36);S.custom[id]={id,src:9,...o}}else if(S.custom[id]?.src===9)Object.assign(S.custom[id],o);else{if(tmp.has(id)&&!S.custom[id])S.custom[id]=tmp.get(id);S.edits[id]=o}
  indexer();sauver();toast(f.dataset.id?'Fiche enregistrée':'Bière ajoutée au catalogue');if(vue==='catalogue')rListe(true);fiche(id)});
@@ -254,16 +306,20 @@ function rBilan(){const e=entrees(),c=e.filter(x=>x.it.qty>0),g=e.filter(x=>gout
  ${top.length?`<div class="bloc"><h2>Tes mieux notées</h2>${top.map(x=>ligne(x.b,etoiles(x.it.rating))).join('')}</div>`:''}
  ${pays.length?`<div class="bloc"><h2>Pays</h2>${barres(pays)}</div><div class="bloc"><h2>Familles</h2>${barres(fams)}</div>`:'<div class="bloc"><p>Range ou note une première bière pour voir tes pays et tes styles préférés.</p></div>'}
  <div class="bloc"><h2>Sauvegarde</h2><p>Ta cave est enregistrée uniquement sur ce téléphone. Garde une copie de temps en temps pour ne pas la perdre.</p><div class="bas"><button class="bt" id="exp">Sauvegarder ma cave</button><button class="bt sec" id="rest">Restaurer une sauvegarde</button></div></div>
- <div class="bloc"><h2>Le catalogue</h2><p>${fr(tous.length,0)} bières de ${new Set(tous.map(b=>b.pays)).size} pays. Données : fiches MyBeerCave, <a href="https://github.com/brewdega/open-beer-database-dumps">Open Beer Database</a> (licence ODbL), <a href="https://github.com/openbeer">beer.db</a> (domaine public) et <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Bars : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (licence ODbL).</p></div>
+ <div class="bloc"><h2>Le catalogue</h2><p>${fr(tous.length,0)} bières de ${new Set(tous.map(b=>b.pays)).size} pays. Données : fiches MyBeerCave, <a href="https://github.com/brewdega/open-beer-database-dumps">Open Beer Database</a> (licence ODbL), <a href="https://github.com/openbeer">beer.db</a> (domaine public) et <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Bars : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (licence ODbL). Distances à vol d'oiseau, adresses situées avec la Géoplateforme de l'IGN.</p></div>
  <div class="bloc"><p class="src">Réservé aux adultes. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p></div>`}
 async function exporter(){if(self!==top){toast('La sauvegarde marche dans la version installée sur ton téléphone.');return}
- const j=new Date(),nom=`mybeercave-${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,'0')}-${String(j.getDate()).padStart(2,'0')}.json`,f=new File([JSON.stringify({appli:'MyBeerCave',...S})],nom,{type:'application/json'});
+ const j=new Date(),nom=`mybeercave-${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,'0')}-${String(j.getDate()).padStart(2,'0')}.json`,ph={};for(const p of toutesPhotos(S.bars))try{ph[p]=await lirePhoto(p)}catch{}
+ const f=new File([JSON.stringify({appli:'MyBeerCave',...S,fichiers:ph})],nom,{type:'application/json'});
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('Sauvegarde créée')}
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let n;try{n=JSON.parse(await f.text());if(n.appli!=='MyBeerCave'||!n.items)throw 0}catch{toast('Ce fichier n’est pas une sauvegarde MyBeerCave.');return}
  montrer(`<div class="corps"><h2 style="font-size:32px;padding-right:56px">Restaurer cette sauvegarde ?</h2><p>Elle contient ${pl(Object.keys(n.items).length,'bière')}. Ta cave actuelle (${pl(entrees().length,'bière')}) sera remplacée.</p><button class="bt" id="oui">Remplacer ma cave</button><button class="bt sec" data-fermer>Annuler</button></div>`);
- $('oui').onclick=()=>{S={v:1,items:{},custom:{},edits:{},photos:{},bars:{custom:{},infos:{}}};
-  const nb=(b,id)=>({...Object.fromEntries(['nom','v','adr','tel','h','note'].map(k=>[k,String(b?.[k]||'')])),act:(Array.isArray(b?.act)?b.act:[]).filter(a=>ACT[a]),bi:(Array.isArray(b?.bi)?b.bi:[]).filter(Array.isArray).map(x=>x.slice(0,2).map(String)),...(id?{id}:{})});
+ $('oui').onclick=()=>{S={v:1,items:{},custom:{},edits:{},photos:{},bars:{custom:{},infos:{},favoris:[],photos:{},piliers:{}},geo:{}};
+  const nb=(b,id)=>({...Object.fromEntries(['nom','v','adr','tel','h','note'].filter(k=>id||b?.[k]!==undefined).map(k=>[k,String(b?.[k]||'')])),...(id||Array.isArray(b?.act)?{act:(b.act||[]).filter(actOk)}:{}),...(id||Array.isArray(b?.bi)?{bi:(b.bi||[]).filter(Array.isArray).map(x=>x.slice(0,2).map(String))}:{}),...(id?{id}:{})});
+  const okPh=p=>/^[a-z0-9]+$/.test(p)&&/^data:image\/jpeg;base64,/.test(n.fichiers?.[p]||''),nv=n.bars||{};S.bars.favoris=(Array.isArray(nv.favoris)?nv.favoris:[]).map(String);
+  for(const [k,l] of Object.entries(nv.photos||{}))S.bars.photos[k]=(Array.isArray(l)?l:[]).filter(okPh);for(const [k,v] of Object.entries(nv.piliers||{}))if(okPh(v?.p))S.bars.piliers[k]={nom:String(v.nom||''),p:v.p};
+  (async()=>{for(const p of toutesPhotos(S.bars))await poserFichier(p,n.fichiers[p])})().catch(()=>toast('Certaines photos n’ont pas pu être restaurées.'));
   for(const [k,b] of Object.entries(n.bars?.custom||{}))S.bars.custom[k]=nb(b,k);for(const [k,b] of Object.entries(n.bars?.infos||{}))S.bars.infos[k]=nb(b);
   for(const [k,f] of Object.entries(n.photos||{}))if(['debout','etiq'].includes(f?.mode)&&/^(data:image\/|https:\/\/images\.openfoodfacts\.org\/)/.test(f.src))S.photos[k]={mode:f.mode,src:String(f.src)};
   for(const [k,i] of Object.entries(n.items))if(i&&typeof i==='object')S.items[k]={qty:Math.max(0,Math.floor(+i.qty)||0),rating:Math.min(5,Math.max(0,+i.rating||0)),note:String(i.note||''),bues:Array.isArray(i.bues)?i.bues.map(Number).filter(Boolean):[],date:+i.date||0};
@@ -278,11 +334,14 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(o.menu)o.menu==='gout'?aller('cave',{ong:'gout'}):aller(o.menu,o.menu==='cave'?{ong:'cave'}:{});
  else if(o.ville){filtreBar='';aller('bars',{ville:o.ville})}else if('villes' in o)aller('bars');
  else if(o.fb!==undefined){filtreBar=o.fb;const x=document.querySelector('#bars .puces').scrollLeft;rBars();document.querySelector('#bars .puces').scrollLeft=x}
+ else if(o.fav){favori(o.fav);if(d.open)resterBar(o.fav);else{const y=scrollY;rBars();scrollTo(0,y)}}
+ else if(t.id==='b-pos')localiser(true);else if('pplus' in o)ajoutPression(d.dataset.bar);else if('aplus' in o)ajoutActivite(d.dataset.bar);else if(o.actplus)plusActivite(d.dataset.bar,o.actplus);
+ else if(o.voir)voirPhoto(d.dataset.bar,o.voir);else if(o.phsuppr){if(o.sur)supprPhoto(o.phbar,o.phsuppr);else{o.sur=1;t.textContent='Toucher encore pour supprimer définitivement'}}
  else if(o.bar)ficheBar(o.bar);else if(o.barmodif)formBar(o.barmodif);else if(t.id==='b-bar')formBar();else if(t.id==='b-partage')partagerBars();
  else if(o.barorigine){delete S.bars.infos[o.barorigine];sauver();toast('Modifications annulées');ficheBar(o.barorigine)}
- else if(o.barsuppr){if(o.sur){delete S.bars.custom[o.barsuppr];sauver();d.close();toast('Bar supprimé')}else{o.sur=1;t.textContent='Toucher encore pour supprimer définitivement'}}
+ else if(o.barsuppr){if(o.sur){const x=o.barsuppr;for(const p of [...album(x),pilier(x)?.p])if(p)oterFichier(p);delete S.bars.photos[x];delete S.bars.piliers[x];S.bars.favoris=S.bars.favoris.filter(f=>f!==x);delete S.bars.custom[x];sauver();d.close();toast('Bar supprimé')}else{o.sur=1;t.textContent='Toucher encore pour supprimer définitivement'}}
  else if(o.futoter){futs.splice(+o.futoter,1);rFuts()}
- else if(o.futplus||'futlibre' in o){const b=o.futplus&&biere(o.futplus);futs.push(b?[b.nom,b.id]:[$('fb-q').value.trim()]);$('fb-q').value='';$('fb-s').innerHTML='';rFuts()}
+ else if(o.futplus||'futlibre' in o){const b=o.futplus&&biere(o.futplus);if($('fp-q')){plusPression(d.dataset.bar,b?[b.nom,b.id]:[$('fp-q').value.trim()]);return}futs.push(b?[b.nom,b.id]:[$('fb-q').value.trim()]);$('fb-q').value='';$('fb-s').innerHTML='';rFuts()}
  else if(o.id)fiche(o.id,t.closest('dialog')&&d.dataset.bar);
  else if('annuler' in o){annuler?.();toast('C’est annulé')}
  else if(o.ajouter)ajouter(o.ajouter);else if(o.bue)boire(o.bue);else if(o.retirer)retirer(o.retirer);else if(o.oter)oter(o.oter);
@@ -298,7 +357,7 @@ let tq;$('q').addEventListener('input',()=>{clearTimeout(tq);tq=setTimeout(()=>{
 $('q').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
 for(const i of ['f-pays','f-style','f-abv','f-tri'])$(i).addEventListener('change',()=>{rListe();remonter()});
 
-(async()=>{const e=await lire();if(e?.items)S={v:1,items:e.items,custom:e.custom||{},edits:e.edits||{},photos:e.photos||{},bars:{custom:e.bars?.custom||{},infos:e.bars?.infos||{}}};indexer();
+(async()=>{const e=await lire();if(e?.items)S={v:1,items:e.items,custom:e.custom||{},edits:e.edits||{},photos:e.photos||{},bars:{custom:{},infos:{},favoris:[],photos:{},piliers:{},...e.bars},geo:e.geo||{}};indexer();
  $('fam').innerHTML=[['','Toutes'],...Object.entries(FAM)].map(([k,n])=>`<button data-fam="${k}" aria-pressed="${!k}">${n}</button>`).join('');
  const cp={};for(const b of tous)if(b.pays)cp[b.pays]=(cp[b.pays]||0)+1;
  $('f-pays').innerHTML='<option value="">Tous les pays</option>'+Object.keys(cp).sort((a,b)=>nomPays(a).localeCompare(nomPays(b),'fr')).map(c=>`<option value="${c}">${esc(nomPays(c))} (${cp[c]})</option>`).join('');
