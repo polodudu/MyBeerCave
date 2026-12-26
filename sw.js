@@ -1,6 +1,11 @@
-// Hors ligne : on sert la copie gardée sur le téléphone, puis on la met à jour en arrière-plan.
-const C='mybeercave-v2',F=['./','index.html','style.css','app.js','beers.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','img/pierre.webp','img/bois.webp','fonts/playball-latin-400-normal.woff2','fonts/playball-latin-ext-400-normal.woff2','fonts/allura-latin-400-normal.woff2','fonts/alegreya-latin-wght-normal.woff2','fonts/alegreya-latin-ext-wght-normal.woff2'];
+// En ligne : dernière version. Hors ligne ou réseau trop lent (4 s) : copie gardée sur le téléphone.
+const C='mybeercave-v3',F=['./','index.html','style.css','app.js','beers.js','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','img/pierre.webp','img/bois.webp','fonts/playball-latin-400-normal.woff2','fonts/playball-latin-ext-400-normal.woff2','fonts/allura-latin-400-normal.woff2','fonts/alegreya-latin-wght-normal.woff2','fonts/alegreya-latin-ext-wght-normal.woff2'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('mybeercave-')&&n!==C).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!=='GET'||u.origin!==location.origin)return;
- e.respondWith(caches.open(C).then(async c=>{const g=await c.match(e.request,{ignoreSearch:true});const r=fetch(e.request).then(x=>{if(x.ok)c.put(e.request,x.clone());return x});if(g){e.waitUntil(r.catch(()=>{}));return g}return r}))});
+ const cle=u.pathname.endsWith('/')?u.pathname+'index.html':u.pathname;
+ e.respondWith(caches.open(C).then(async c=>{
+  const reseau=fetch(u.href,{cache:'no-cache'}).then(r=>{if(r.ok)c.put(cle,r.clone());return r});
+  const copie=await c.match(cle);if(!copie)return reseau;
+  e.waitUntil(reseau.catch(()=>{}));
+  return Promise.race([reseau.then(r=>r.ok?r:copie),new Promise(r=>setTimeout(r,4000,copie))]).catch(()=>copie)}))});
