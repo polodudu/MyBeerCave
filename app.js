@@ -47,8 +47,7 @@ function typeBouteille(b){const s=b.style,h=hache(b.nom+b.br),n=plat(b.nom+' '+b
  const verre=/lagermx|aromatisee/.test(s)||/newcastle|miller high|sol\b/.test(n)?'clair':/heineken|carlsberg|grolsch|stella artois|beck|pilsner urquell|tuborg|jever|perrier|rolling rock|tsingtao|steinlager|1664|kronenbourg|peroni|gueuze|saison dupont/.test(n)||s==='gueuze'||(/^(pils|lager)$/.test(s)&&h%3===0)?'vert':'brun';
  return {forme,verre,h}}
 function couper(nom,max){const l=[];for(const m of nom.split(/\s+/)){const d=l.at(-1);if(d&&(d+' '+m).length<=max)l[l.length-1]=d+' '+m;else l.push(m)}if(l.length>3){l.length=3;l[2]=l[2].slice(0,max-1)+'…'}return l}
-function bouteille(b){const ph=S.photos[b.id];if(ph?.mode==='debout')return `<img class="vraie" src="${esc(ph.src)}" alt="">`;return dessin(b,ph?.mode==='etiq'?ph.src:'')}
-function dessin(b,photo){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'longue':t.forme],[y,H,w]=F.e,h=hache(b.br||b.nom),[fond,encre]=TEINTES[h%TEINTES.length],or=fond==='#b98a3a'?'#5a1620':'#cfa255';
+function bouteille(b){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'longue':t.forme],[y,H,w]=F.e,h=hache(b.br||b.nom),[fond,encre]=TEINTES[h%TEINTES.length],or=fond==='#b98a3a'?'#5a1620':'#cfa255';
  const l=couper(b.nom,10),px=Math.min(13,(w*2-5)/(Math.max(...l.map(x=>x.length))*.5)),x0=40-w,L=w*2;
  const et=[`<rect x="${x0}" y="${y}" width="${L}" height="${H}" rx="3" F/>`,`<ellipse cx="40" cy="${y+H/2}" rx="${w}" ry="${H/2}" F/>`,`<path d="M${x0} ${y+12}Q40 ${y-10} ${40+w} ${y+12}V${y+H-8}Q40 ${y+H+8} ${x0} ${y+H-8}Z" F/>`,`<path d="M${x0} ${y}H${40+w}V${y+H*.62}Q${40+w} ${y+H*.86} 40 ${y+H}Q${x0} ${y+H*.86} ${x0} ${y+H*.62}Z" F/>`][t.h%4];
  const verre=`<path d="${F.d}" fill="url(#v-${t.verre})"/>`,capsuleH=F.h,cm=y+H*.56;
@@ -56,8 +55,7 @@ function dessin(b,photo){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'lon
   :t.forme==='grande'?`<path d="M34 ${capsuleH+2}V${capsuleH-9}q6-5 12 0V${capsuleH+2}z" fill="#b98d5a"/><path d="M32 ${capsuleH+30}V${capsuleH}q8-4 16 0V${capsuleH+30}q-8 4-16 0z" fill="${or}"/><path d="M34 ${capsuleH-9}l12 10M46 ${capsuleH-9}l-12 10" stroke="#d8d0bf" stroke-width="1"/>`
   :`<path d="M30 ${capsuleH+3}l1.500-9q8.500-3 17 0l1.500 9-2.200 1.500-2.200-1.500-2 1.500-2-1.500-1.600 1.500-1.600-1.500-2 1.500-2-1.500-2.200 1.500z" fill="${fond}" stroke="#0005" stroke-width=".6"/><path d="M33 ${capsuleH-4.500}q4-1.500 7-1.500" stroke="#fff9" fill="none" stroke-width="1.200"/>`;
  const seule=verre+(t.forme==='grande'?'':`<rect x="32" y="${F.col[0]}" width="16" height="${F.col[1]}" fill="${fond}"/><rect x="32" y="${F.col[0]}" width="16" height="1.500" fill="${or}"/><rect x="32" y="${F.col[0]+F.col[1]-1.500}" width="16" height="1.500" fill="${or}"/>`)+bouchon;
- const contenu=photo?`<svg x="${x0-1}" y="${y-4}" width="${L+2}" height="${H+8}"><image href="${esc(photo)}" width="${L+2}" height="${H+8}" preserveAspectRatio="xMidYMid slice"/></svg>`
-  :`${et.replace('F/>',`fill="${fond}" stroke="${or}" stroke-width="1.600"/>`)}
+ const contenu=`${et.replace('F/>',`fill="${fond}" stroke="${or}" stroke-width="1.600"/>`)}
  <g transform="translate(0 ${y+7})" fill="none" stroke="${or}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(8 0) scale(.8)" d="${EMB[(h>>>4)%EMB.length]}"/></g>
  <text text-anchor="middle" font-family="Playball,Georgia,serif" font-size="${px.toFixed(1)}" fill="${encre}">${l.map((x,i)=>`<tspan x="40" y="${(cm+px*.3+(i-(l.length-1)/2)*px*1.05).toFixed(1)}">${esc(x)}</tspan>`).join('')}</text>
  ${b.abv?`<text x="40" y="${y+H-9}" text-anchor="middle" font-family="Alegreya,Georgia,serif" font-weight="700" font-size="7" fill="${encre}">${fr(b.abv)} %</text>`:''}`;
@@ -136,66 +134,29 @@ d.addEventListener('close',()=>{document.documentElement.style.overflow='';ouver
 function rListe2(){for(const el of document.querySelectorAll('#liste .lig,#off .lig')){const b=biere(el.dataset.id);if(b)el.outerHTML=ligne(b);else el.remove()}}
 d.addEventListener('click',e=>{if(e.target===d)d.close()});
 function fiche(id){const b=biere(id);if(!b)return;ouvert=id;const it=S.items[id]||{qty:0,rating:0,note:'',bues:[]},s=STY[b.style]||STY.inconnu;
- const infos=[['Brasserie',b.br],['Ville',b.ville],['Pays',nomPays(b.pays)],['Style',s.nom],['Famille',FAM[s.fam]],['Alcool',b.abv||b.style==='sansalcool'?fr(b.abv,2)+' %':''],['Amertume',b.ibu?b.ibu+' IBU':''],['Contenance',b.cont],['Code-barres',b.code]];
+ const infos=[['Brasserie',b.br],['Ville',b.ville],['Pays',nomPays(b.pays)],['Style',s.nom],['Famille',FAM[s.fam]],['Alcool',b.abv||b.style==='sansalcool'?fr(b.abv,2)+' %':''],['Contenance',b.cont],['Code-barres',b.code]];
  montrer(`<div class="une"><div id="hero">${hero(b)}</div><h2>${esc(b.nom)}</h2><p>${esc([b.br,nomPays(b.pays)].filter(Boolean).join(', '))} ${drapeau(b.pays)}</p>
- <div class="chif"><div><b>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':'?'}</b><small>alcool</small></div><div><b>${b.ibu||'?'}</b><small>IBU</small></div><div><b><svg width="26" height="26" style="vertical-align:-3px"><circle cx="13" cy="13" r="11" fill="${s.col}" stroke="#fff" stroke-width="2"/></svg></b><small>robe</small></div></div></div>
+ <div class="chif"><div><b>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':'?'}</b><small>alcool</small></div><div><b><svg width="26" height="26" style="vertical-align:-3px"><circle cx="13" cy="13" r="11" fill="${s.col}" stroke="#fff" stroke-width="2"/></svg></b><small>robe</small></div></div></div>
  <div class="corps"><div class="actions" id="act">${actions(id)}</div>
  <div><h3>Mon avis</h3><div class="nl"><div class="note"><span>★★★★★</span><span class="p" id="np" style="width:${it.rating*20}%">★★★★★</span><input id="nr" type="range" min="0" max="5" step="0.5" value="${it.rating}" aria-label="Note sur 5"></div><b id="nt">${it.rating?fr(it.rating)+'/5':'Pas notée'}</b></div>
  <textarea id="nn" maxlength="2000" aria-label="Mon commentaire" placeholder="Goût, occasion, avec qui, où l'acheter…">${esc(it.note)}</textarea>
  <p class="src" id="bues">${txtBues(it)}</p></div>
  ${b.desc?`<div><h3>La bière</h3><p>${esc(b.desc)}${/[.!?»]$/.test(b.desc)?'':'.'}</p></div>`:''}
- <div><h3>Infos</h3><dl>${infos.map(([k,v])=>`<dt>${k}</dt><dd>${v?esc(v):'Non renseigné'}</dd>`).filter((x,i)=>infos[i][1]||i<7).join('')}</dl></div>
+ <div><h3>Infos</h3><dl>${infos.map(([k,v])=>`<dt>${k}</dt><dd>${v?esc(v):'Non renseigné'}</dd>`).filter((x,i)=>infos[i][1]||i<6).join('')}</dl></div>
  ${s.gout?`<div><h3>Bien la déguster</h3><dl><dt>Goût du style</dt><dd>${esc(s.gout)}</dd><dt>Température</dt><dd>${esc(s.temp)}</dd><dt>Verre</dt><dd>${esc(s.verre)}</dd><dt>Avec</dt><dd>${esc(s.accords)}</dd></dl></div>`:''}
  <p class="src">${SRC[b.src]||''}${b.modif?' Fiche modifiée par toi.':''}</p>
- <div class="form"><button class="bt sec" data-photos="${esc(id)}">Changer la photo de la bouteille</button><button class="bt sec" data-modif="${esc(id)}">Corriger ou compléter la fiche</button>${b.src===9?`<button class="bt sup" data-suppr="${esc(id)}">Supprimer cette bière</button>`:b.modif?`<button class="bt sup" data-origine="${esc(id)}">Revenir à la fiche d'origine</button>`:''}</div></div>`);
+ <div class="form"><button class="bt sec" data-modif="${esc(id)}">Corriger ou compléter la fiche</button>${b.src===9?`<button class="bt sup" data-suppr="${esc(id)}">Supprimer cette bière</button>`:b.modif?`<button class="bt sup" data-origine="${esc(id)}">Revenir à la fiche d'origine</button>`:''}</div></div>`);
  d.scrollTop=0}
 const txtBues=it=>it.bues?.length?`${pl(it.bues.length,'dégustation')}, la dernière le ${new Date(it.bues.at(-1)).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}`:'';
 const actions=id=>S.items[id]?.qty>0?`<p class="encave">Dans ta cave</p><button class="bt jaune" data-bue="${esc(id)}">Je l'ai bue</button><button class="bt sec" data-retirer="${esc(id)}">Retirer de ma cave</button>`:`<button class="bt" data-ajouter="${esc(id)}">Ajouter à ma cave</button>`;
-const hero=b=>(S.photos[b.id]?.mode||'non')==='non'&&(b.photo||b.img)?`<img src="${esc(b.photo||b.img)}" alt="${esc(b.nom)}">`:bouteille(b);
+const hero=b=>b.photo||b.img?`<img src="${esc(b.photo||b.img)}" alt="${esc(b.nom)}">`:bouteille(b);
 d.addEventListener('input',e=>{if(e.target.id==='nr'){const v=+e.target.value;$('np').style.width=v*20+'%';$('nt').textContent=v?fr(v)+'/5':'Pas notée';item(ouvert).rating=v}
  else if(e.target.id==='nn')item(ouvert).note=e.target.value;else return;clearTimeout(d.t);const id=ouvert;d.t=setTimeout(()=>{sauver()},300)});
 d.addEventListener('close',()=>{for(const id in S.items)menage(id);sauver()});
 
-/* ---------- vraies photos ---------- */
-const charger=(src,cors)=>new Promise((ok,non)=>{const i=new Image();if(cors)i.crossOrigin='anonymous';i.onload=()=>ok(i);i.onerror=non;i.src=src});
-// Détoure la bouteille si le fond est uni. Sinon la photo sert d'étiquette sur une bouteille dessinée.
-async function traiter(src){let i;try{i=await charger(src,!src.startsWith('data:'))}catch{await charger(src);return {mode:'etiq',src}}
- const k=Math.min(1,460/i.height,460/i.width),w=Math.round(i.width*k),h=Math.round(i.height*k),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(i,0,0,w,h);
- const im=x.getImageData(0,0,w,h),p=im.data,bord=[];for(let a=0;a<w;a++)bord.push(a);for(let b=0;b<h;b++)bord.push(b*w,b*w+w-1);
- const med=o=>{const v=bord.map(n=>p[n*4+o]).sort((a,b)=>a-b);return v[v.length>>1]},f=[med(0),med(1),med(2)],loin=n=>Math.abs(p[n*4]-f[0])+Math.abs(p[n*4+1]-f[1])+Math.abs(p[n*4+2]-f[2]);
- const transp=bord.filter(n=>p[n*4+3]<20).length>bord.length*.7;
- if(transp||bord.filter(n=>loin(n)<60).length>bord.length*.82){const vu=new Uint8Array(w*h),pile=[];const voir=n=>{if(!vu[n]&&(transp?p[n*4+3]<20:loin(n)<66)){vu[n]=1;pile.push(n)}};
-  bord.forEach(voir);for(let a=0;a<w;a++)voir((h-1)*w+a);while(pile.length){const n=pile.pop(),a=n%w;if(a)voir(n-1);if(a<w-1)voir(n+1);if(n>=w)voir(n-w);if(n<w*(h-1))voir(n+w)}
-  // étiquette blanche sur fond blanc : on rebouche entre les bords de la bouteille, ligne par ligne
-  const G=new Array(h).fill(w),D=new Array(h).fill(-1);for(let b=0;b<h;b++){let nb=0;for(let a=0;a<w;a++)if(!vu[b*w+a])nb++;if(nb>w*.02)for(let a=0;a<w;a++)if(!vu[b*w+a]){G[b]=Math.min(G[b],a);D[b]=a}}
-  const gh=[],gb=[],dh=[],db=[];for(let b=0;b<h;b++){gh[b]=Math.min(G[b],gh[b-1]??w);dh[b]=Math.max(D[b],dh[b-1]??-1)}for(let b=h-1;b>=0;b--){gb[b]=Math.min(G[b],gb[b+1]??w);db[b]=Math.max(D[b],db[b+1]??-1)}
-  for(let b=0;b<h;b++)for(let a=Math.max(gh[b],gb[b]);a<=Math.min(dh[b],db[b]);a++)vu[b*w+a]=0;
-  // bornes : on ignore les poussières isolées
-  const col=new Uint32Array(w),lig=new Uint32Array(h);let reste=0;for(let n=0;n<w*h;n++)if(!vu[n]){col[n%w]++;lig[n/w|0]++;reste++}
-  const g=col.findIndex(v=>v>h*.02),dr=w-1-[...col].reverse().findIndex(v=>v>h*.02),ha=lig.findIndex(v=>v>w*.02),ba=h-1-[...lig].reverse().findIndex(v=>v>w*.02),W=dr-g+1,H=ba-ha+1;
-  if(g>=0&&reste>w*h*.06&&reste>W*H*.5&&H>W*1.45){for(let n=0;n<w*h;n++){if(vu[n])p[n*4+3]=0;else if(vu[n-1]||vu[n+1]||vu[n-w]||vu[n+w])p[n*4+3]=130}x.putImageData(im,0,0);
-   const o=document.createElement('canvas');o.width=W;o.height=H;o.getContext('2d').drawImage(c,g,ha,W,H,0,0,W,H);return {mode:'debout',src:o.toDataURL('image/webp',.85)}}}
- const o=document.createElement('canvas');o.width=w;o.height=h;o.getContext('2d').drawImage(i,0,0,w,h);return {mode:'etiq',src:o.toDataURL('image/webp',.8)}}
-const ACCES='https://world.openfoodfacts.org/cgi/search.pl';
-async function photosDe(b){const vides=/^(biere|bieres|beer|brasserie|brewery|brouwerij|brauerei|abbaye|de|du|des|la|le|les|the|et|and|d|l)$/,mots=s=>plat(s).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(m=>m&&!vides.test(m));
- const nom=mots(b.nom),q=nom.length>1?nom:[...new Set([...nom,...mots(b.br).slice(0,1)])];
- const r=await fetch(`${ACCES}?search_terms=${encodeURIComponent(q.join(' '))}&tagtype_0=categories&tag_contains_0=contains&tag_0=beers&json=1&page_size=24&fields=code,product_name,product_name_fr,brands,image_front_url,unique_scans_n`,{signal:AbortSignal.timeout?.(20000)});
- if(!r.ok)throw Error('service');const l=(await r.json()).products||[];
- return l.filter(p=>/^https:\/\/images\.openfoodfacts\.org\//.test(p.image_front_url||'')).map(p=>{const m=mots([p.product_name_fr||p.product_name,p.brands].join(' ')),pn=mots(p.product_name_fr||p.product_name||'');
-  return {src:p.image_front_url,nom:p.product_name_fr||p.product_name||p.brands||'',sur:nom.every(x=>m.includes(x)),pts:pn.filter(x=>!nom.includes(x)&&!mots(b.br).includes(x)&&!/^\d/.test(x)&&!/^(cl|ml|vol|pack|bouteille|btle)$/.test(x)).length-Math.min(1,(p.unique_scans_n||0)/500)}}).sort((x,y)=>y.sur-x.sur||x.pts-y.pts)}
-function rafraichir(id){if(ouvert===id&&$('hero'))$('hero').innerHTML=hero(biere(id));else if(!d.open&&vue==='cave')rCave()}
-async function autoPhoto(id){const b=biere(id);if(!b||S.photos[id]||!navigator.onLine)return;
- try{if(b.photo||b.img)S.photos[id]=await traiter(b.photo||b.img);else{const l=await photosDe(b),m=l[0];S.photos[id]=m?.sur&&m.pts<=1?await traiter(m.src):{mode:'non'}}
-  sauver();rafraichir(id)}catch{}}
-async function choisirPhoto(id){const b=biere(id);ouvert=null;
- montrer(`<div class="corps"><h2 style="font-size:32px;padding-right:56px">Photo de ${esc(b.nom)}</h2><label class="bt" style="text-align:center;cursor:pointer">Prendre ou choisir ma photo<input type="file" id="maph" accept="image/*" style="position:absolute;opacity:0;width:1px;height:1px"></label><button class="bt sec" data-dessin="${esc(id)}">Garder la bouteille dessinée</button><div id="choix"><p class="src">Recherche des photos sur Open Food Facts…</p></div></div>`);d.scrollTop=0;d.dataset.photo=id;
- try{const l=await photosDe(b);if(!$('choix'))return;$('choix').innerHTML=l.length?`<h3>Photos trouvées</h3><div class="grille">${l.map(p=>`<button data-prendre="${esc(p.src)}"><img src="${esc(p.src)}" alt="" loading="lazy"><span>${esc(p.nom)}</span></button>`).join('')}</div><p class="src">Photos Open Food Facts, licence CC BY-SA.</p>`:'<p class="src">Aucune photo trouvée pour cette bière. Prends la tienne : pose la bouteille devant un mur uni pour qu’elle soit bien détourée.</p>'}
- catch{if($('choix'))$('choix').innerHTML='<p class="src">Open Food Facts ne répond pas pour le moment. Réessaie plus tard ou prends ta propre photo.</p>'}}
-async function poserPhoto(id,src){toast('Préparation de la photo…');try{S.photos[id]=await traiter(src);if(tmp.has(id)&&!S.custom[id]){S.custom[id]=tmp.get(id);indexer()}sauver();fiche(id);toast('Photo ajoutée')}catch{toast('Cette photo ne peut pas être chargée. Essaie avec une autre.')}}
-
 /* ---------- cave et dégustations ---------- */
 function annulable(id,texte,fait){const avant=S.items[id]?structuredClone(S.items[id]):null;fait();sauver();if(d.open)d.close();else rendre();toast(texte,()=>{if(avant)S.items[id]=avant;else delete S.items[id];sauver();rendre()})}
-function ajouter(id){const it=item(id);it.qty=1;it.date=Date.now();nouveau=id;sauver();navigator.storage?.persist?.();$('act').innerHTML=actions(id);toast('Ajoutée à ta cave');autoPhoto(id)}
+function ajouter(id){const it=item(id);it.qty=1;it.date=Date.now();nouveau=id;sauver();navigator.storage?.persist?.();$('act').innerHTML=actions(id);toast('Ajoutée à ta cave')}
 const boire=id=>annulable(id,'Santé ! Elle est dans « Goûtées ».',()=>{const it=item(id);it.qty=0;(it.bues??=[]).push(Date.now())});
 const retirer=id=>annulable(id,'Retirée de ta cave',()=>{item(id).qty=0;menage(id)});
 const oter=id=>annulable(id,'Enlevée de tes bières goûtées',()=>{const it=item(id);it.rating=0;it.note='';it.bues=[];menage(id)});
@@ -211,16 +172,14 @@ function form(id){const b=id?biere(id):{nom:$('q').value.trim().replace(/^\d+$/,
  <label>Brasserie<input name="br" maxlength="80" value="${esc(b.br)}"></label>
  <div class="duo"><label>Ville<input name="ville" maxlength="60" value="${esc(b.ville)}"></label><label>Pays<select name="pays"><option value="">Inconnu</option>${op(pays,b.pays)}</select></label></div>
  <label>Style<select name="style">${op(Object.entries(STY).map(([k,s])=>[k,s.nom]).sort((x,y)=>x[1].localeCompare(y[1],'fr')),b.style)}</select></label>
- <div class="duo"><label>Alcool (%)<input name="abv" inputmode="decimal" value="${b.abv?fr(b.abv,2):''}"></label><label>Amertume (IBU)<input name="ibu" inputmode="numeric" value="${b.ibu||''}"></label></div>
+ <label>Alcool (%)<input name="abv" inputmode="decimal" value="${b.abv?fr(b.abv,2):''}"></label>
  <label>Description<textarea name="desc" maxlength="1000">${esc(b.desc)}</textarea></label>
  <label>Photo<input type="file" id="ph" accept="image/*"></label><img id="phv" alt="" style="max-height:160px;border-radius:12px;justify-self:start" ${photo?`src="${esc(photo)}"`:'hidden'}>
- <button class="bt">${id?'Enregistrer':'Ajouter la bière'}</button></form>`);$('fm').dataset.avant=photo;d.scrollTop=0}
-d.addEventListener('change',async e=>{if(e.target.id==='maph'&&e.target.files[0]){const u=URL.createObjectURL(e.target.files[0]);const id=d.dataset.photo;try{const i=await charger(u),k=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);await poserPhoto(id,c.toDataURL('image/jpeg',.88))}catch{toast('Cette photo ne peut pas être lue. Essaie avec une autre.')}URL.revokeObjectURL(u);return}
- if(e.target.id!=='ph'||!e.target.files[0])return;try{const u=URL.createObjectURL(e.target.files[0]),i=new Image();i.src=u;await i.decode();const k=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);$('phv').src=photo;$('phv').hidden=false}catch{toast('Cette photo ne peut pas être lue. Essaie avec une autre.')}});
+ <button class="bt">${id?'Enregistrer':'Ajouter la bière'}</button></form>`);d.scrollTop=0}
+d.addEventListener('change',async e=>{if(e.target.id!=='ph'||!e.target.files[0])return;try{const u=URL.createObjectURL(e.target.files[0]),i=new Image();i.src=u;await i.decode();const k=Math.min(1,640/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);photo=c.toDataURL('image/jpeg',.8);URL.revokeObjectURL(u);$('phv').src=photo;$('phv').hidden=false}catch{toast('Cette photo ne peut pas être lue. Essaie avec une autre.')}});
 d.addEventListener('submit',e=>{e.preventDefault();const f=e.target,v=Object.fromEntries(new FormData(f)),num=x=>Math.max(0,parseFloat(String(x).replace(',','.'))||0);
- const o={nom:v.nom.trim(),br:v.br.trim(),ville:v.ville.trim(),pays:v.pays,style:v.style,abv:Math.min(num(v.abv),70),ibu:Math.round(Math.min(num(v.ibu),999)),desc:v.desc.trim(),...(photo?{photo}:{})};if(!o.nom)return;
+ const o={nom:v.nom.trim(),br:v.br.trim(),ville:v.ville.trim(),pays:v.pays,style:v.style,abv:Math.min(num(v.abv),70),desc:v.desc.trim(),...(photo?{photo}:{})};if(!o.nom)return;
  let id=f.dataset.id;if(!id){id='moi'+Date.now().toString(36);S.custom[id]={id,src:9,...o}}else if(S.custom[id]?.src===9)Object.assign(S.custom[id],o);else{if(tmp.has(id)&&!S.custom[id])S.custom[id]=tmp.get(id);S.edits[id]=o}
- if(photo&&photo!==f.dataset.avant){const pid=id;traiter(photo).then(p=>{S.photos[pid]=p;sauver();rafraichir(pid)}).catch(()=>{})}
  indexer();sauver();toast(f.dataset.id?'Fiche enregistrée':'Bière ajoutée au catalogue');if(vue==='catalogue')rListe(true);fiche(id)});
 
 /* ---------- bilan ---------- */
@@ -232,7 +191,7 @@ function rBilan(){const e=entrees(),c=e.filter(x=>x.it.qty>0),g=e.filter(x=>gout
  ${top.length?`<div class="bloc"><h2>Tes mieux notées</h2>${top.map(x=>ligne(x.b,etoiles(x.it.rating))).join('')}</div>`:''}
  ${pays.length?`<div class="bloc"><h2>Pays</h2>${barres(pays)}</div><div class="bloc"><h2>Familles</h2>${barres(fams)}</div>`:'<div class="bloc"><p>Range ou note une première bière pour voir tes pays et tes styles préférés.</p></div>'}
  <div class="bloc"><h2>Sauvegarde</h2><p>Ta cave est enregistrée uniquement sur ce téléphone. Garde une copie de temps en temps pour ne pas la perdre.</p><div class="bas"><button class="bt" id="exp">Sauvegarder ma cave</button><button class="bt sec" id="rest">Restaurer une sauvegarde</button></div></div>
- <div class="bloc"><h2>Le catalogue</h2><p>${fr(tous.length,0)} bières de ${new Set(tous.map(b=>b.pays)).size} pays. Données : fiches MyBeerCave, <a href="https://github.com/brewdega/open-beer-database-dumps">Open Beer Database</a> (licence ODbL), <a href="https://github.com/openbeer">beer.db</a> (domaine public) et <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL, photos CC BY-SA).</p></div>
+ <div class="bloc"><h2>Le catalogue</h2><p>${fr(tous.length,0)} bières de ${new Set(tous.map(b=>b.pays)).size} pays. Données : fiches MyBeerCave, <a href="https://github.com/brewdega/open-beer-database-dumps">Open Beer Database</a> (licence ODbL), <a href="https://github.com/openbeer">beer.db</a> (domaine public) et <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL).</p></div>
  <div class="bloc"><p class="src">Réservé aux adultes. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p></div>`}
 async function exporter(){if(self!==top){toast('La sauvegarde marche dans la version installée sur ton téléphone.');return}
  const j=new Date(),nom=`mybeercave-${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,'0')}-${String(j.getDate()).padStart(2,'0')}.json`,f=new File([JSON.stringify({appli:'MyBeerCave',...S})],nom,{type:'application/json'});
@@ -253,8 +212,6 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  if(o.v)aller(o.v);else if('aller' in o){aller('catalogue')}else if('fermer' in o)d.close();else if(o.id)fiche(o.id);
  else if('annuler' in o){annuler?.();toast('C’est annulé')}
  else if(o.ajouter)ajouter(o.ajouter);else if(o.bue)boire(o.bue);else if(o.retirer)retirer(o.retirer);else if(o.oter)oter(o.oter);
- else if(o.photos)choisirPhoto(o.photos);else if(o.prendre)poserPhoto(d.dataset.photo,o.prendre);
- else if(o.dessin){S.photos[o.dessin]={mode:'non'};const b=biere(o.dessin);if(b.photo||b.img)S.photos[o.dessin]={mode:'dessin'};sauver();fiche(o.dessin)}
  else if(o.modif)form(o.modif);
  else if(o.origine){delete S.edits[o.origine];indexer();sauver();toast('Fiche d’origine rétablie');fiche(o.origine)}
  else if(o.suppr){if(t.dataset.sur){delete S.custom[o.suppr];delete S.items[o.suppr];delete S.photos[o.suppr];indexer();sauver();d.close();toast('Bière supprimée')}else{t.dataset.sur=1;t.textContent='Toucher encore pour supprimer définitivement'}}
@@ -272,8 +229,6 @@ for(const i of ['f-pays','f-style','f-abv','f-tri'])$(i).addEventListener('chang
  const cp={};for(const b of tous)if(b.pays)cp[b.pays]=(cp[b.pays]||0)+1;
  $('f-pays').innerHTML='<option value="">Tous les pays</option>'+Object.keys(cp).sort((a,b)=>nomPays(a).localeCompare(nomPays(b),'fr')).map(c=>`<option value="${c}">${esc(nomPays(c))} (${cp[c]})</option>`).join('');
  $('f-style').innerHTML='<option value="">Tous les styles</option>'+Object.entries(STY).sort((a,b)=>a[1].nom.localeCompare(b[1].nom,'fr')).map(([k,s])=>`<option value="${k}">${esc(s.nom)}</option>`).join('');
- rendre();
- // Vraies photos pour les bières déjà en cave, doucement pour respecter Open Food Facts
- for(const x of entrees().filter(x=>x.it.qty>0&&!S.photos[x.b.id]).slice(0,8)){await new Promise(r=>setTimeout(r,7000));await autoPhoto(x.b.id)}})();
+ rendre();})();
 if('serviceWorker' in navigator&&self===top&&location.hostname.endsWith('github.io')||location.hostname==='localhost'){const sw=navigator.serviceWorker;if(sw){const avant=!!sw.controller;sw.register('sw.js').catch(()=>{});sw.addEventListener('controllerchange',()=>{if(avant&&!d.open)location.reload()})}}
 }
