@@ -13,6 +13,8 @@ Le catalogue `beers.js` est une base dérivée, distribuée sous [Open Database 
 - [Open Beer Database](https://github.com/brewdega/open-beer-database-dumps) (ODbL), qui date de 2010 ;
 - [beer.db](https://github.com/openbeer) (domaine public).
 
+La liste des bars `bars.js` (ODbL) vient surtout d'[OpenStreetMap](https://www.openstreetmap.org/copyright), © contributeurs OpenStreetMap, complété avec les offices de tourisme et des annuaires.
+
 La recherche en ligne interroge [Open Food Facts](https://world.openfoodfacts.org) (ODbL).
 Polices : Playball, Allura et Alegreya (SIL Open Font License).
 
