@@ -6,7 +6,6 @@ const fr=(n,d=1)=>Number(n).toLocaleString('fr-FR',{maximumFractionDigits:d});
 const pl=(n,s,p)=>fr(n,0)+' '+(n>1?(p||s+'s'):s);
 const regions=new Intl.DisplayNames(['fr'],{type:'region'});
 const nomPays=c=>{try{return c?regions.of(c):''}catch{return c}};
-const drapeau=c=>/^[A-Z]{2}$/.test(c||'')?String.fromCodePoint(...[...c].map(x=>127397+x.charCodeAt(0))):'';
 
 /* ---------- catalogue ---------- */
 const FAM={blonde:'Blondes',ambree:'Ambrées',brune:'Brunes et noires',blanche:'Blanches',houblon:'IPA et pale ales',forte:'Fortes et triples',acide:'Acides et lambics',fruitee:'Fruitées et aromatisées',sansalcool:'Sans alcool',inconnu:'Non classées'};
@@ -27,13 +26,17 @@ async function sauver(){const copie=structuredClone(S);const d=await bdd;
  catch{toast('Enregistrement impossible : la mémoire du téléphone est pleine ou bloquée.')}}
 
 /* ---------- capsules ---------- */
-const TEINTES=[['#6d1b27','#f3e2bd'],['#1f4a31','#f3e2bd'],['#ecdcb6','#5a1620'],['#3a2013','#e0b565'],['#e9d8ae','#1f4a31'],['#23303c','#e6cf9c'],['#8c4a1f','#f7ead0'],['#b98a3a','#2c170d'],['#4a1a2c','#e6cf9c'],['#f0e4c8','#3a2013']];
-const DENTS=(()=>{let p='';for(let i=0;i<84;i++){const a=i/84*2*Math.PI,r=47+2.6*Math.cos(21*a);p+=(i?'L':'M')+(50+r*Math.cos(a)).toFixed(1)+' '+(50+r*Math.sin(a)).toFixed(1)}return p+'Z'})();
+const TEINTES=[['#6b322d','#e8dcc2'],['#33463a','#e8dcc2'],['#e3d6b9','#6b322d'],['#2e241d','#d0ae74'],['#dccda9','#33463a'],['#3b4346','#ddd0b2'],['#7f5234','#efe5cf'],['#a98545','#2b2019'],['#4d2d33','#ddcba8'],['#e8dec8','#2e241d']];
 const hache=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h};
-function capsule(b){const [f,t]=TEINTES[hache(b.br||b.nom)%TEINTES.length];
- const mots=b.nom.replace(/[()«»"0-9%.,]/g,' ').split(/[\s\-'’]+/).filter(m=>m&&!/^(la|le|les|de|du|des|the|a|l|d|of|and|et|bière|biere|brasserie|brewery|st|s)$/i.test(m));
- const m=(mots[0]||b.nom).slice(0,11),taille=Math.min(24,Math.floor(108/Math.max(m.length,3)));
- return `<svg class="cap" viewBox="0 0 100 100" aria-hidden="true"><path d="${DENTS}" fill="${f}"/><path d="${DENTS}" fill="#000" opacity=".22"/><circle cx="50" cy="50" r="41" fill="${f}"/><circle cx="50" cy="50" r="35" fill="none" stroke="${STY[b.style]?.col||'#d9a43a'}" stroke-width="4"/><path d="M19 39A33 33 0 0 1 45 15" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/><text x="50" y="${50+taille*.33}" font-size="${taille}" text-anchor="middle" fill="${t}">${esc(m)}</text></svg>`}
+// Un verre par famille de bière, rempli à la couleur de sa robe
+const VERRES={pinte:['M11 6.500Q12 30 14.600 54q9 2.600 18.600-.4Q36 30 37.600 6','M12 17.500q.7 18 3.300 34.500 8.500 2 17-.3Q35.200 34 36.300 17z','M11.300 9q4.500-4 9-1.600t8-1.200 8.700 2.200l-.8 9.600q-12.500 1.800-24.300-.2z'],
+ chope:['M8.500 10q.6 21 .4 42 11.500 3.400 23 .2.8-21 .2-42M32.300 18.500q10.500-1.800 10.300 7.700-.2 5-.1 10-1 8.500-10.300 7.800','M10.200 20q.5 15 .3 30.500 10 2 20 .1.500-15 .1-30.500z','M7.600 13q1.700-7.600 8-5.300 5.600-5 9.800-.2 7-1.200 7.300 5.700l-1 8q-11 1.800-22.300.1z'],
+ tulipe:['M12.300 8q-4.200 20 3.900 28 5 4 7.300 5.200l.3 12M36.200 8q3.800 20-4.300 28.300-4 3.700-7 4.900M13.600 56q10.500-3.800 21.300.2','M11.300 18.500q-.2 12.500 6.200 17.600 6.300 4.300 12.900-.2 6.700-5.600 6.300-17.300z','M11.800 10q5.600-4 12-1.500t12.300-.4l.7 10.200q-12.500 1.900-25.400.3z'],
+ flute:['M16.200 5q.4 24 2 45 5.800 1.900 11.900-.1Q31.700 28 32.300 5M15 55.600q9.200-2.800 18.200.2','M17.200 15.500q.4 18 1.700 33 5.200 1.500 10.500 0 1.500-15.500 2-33z','M16.500 8q7-4 15.500-.4l-.3 8.200q-7.300 1.500-14.700 0z'],
+ weizen:['M13 5q-2.200 16 4 26.200 2 8-1.100 22 8.500 3 17.300-.1-3.200-14-1.100-22Q37 21 35.200 5','M12.500 17.500q.9 8 5 14.600 2 8-1 20 7.500 2 15 0-3-12-1.100-20.200 4-6.600 4.700-14.400z','M13 8q5.300-4 10.200-1.500t12-.2l.2 11.400q-11.500 2-23 0z']};
+const familleVerre=v=>/weizen/.test(v)?'weizen':/chope|grès/i.test(v)?'chope':/flûte|stange|Petit/i.test(v)?'flute':/tulipe|calice|pied|coupe|dégustation|chardon/i.test(v)?'tulipe':'pinte';
+function verre(b){const s=STY[b.style]||STY.inconnu,[o,l,m]=VERRES[familleVerre(s.verre||'')],a=(hache(b.nom)%7-3)*.7;return `<svg class="vr" viewBox="0 0 48 60" aria-hidden="true"><g transform="rotate(${a.toFixed(1)} 24 56)"><path d="${l}" style="fill:color-mix(in srgb,${s.col} 78%,#6a5b48)"/><path d="${m}" fill="#efe6d0"/><path d="${o}" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round"/></g></svg>`}
+
 /* ---------- bouteilles ---------- */
 // Chaque forme : contour du verre, haut du goulot, étiquette (y, hauteur, demi-largeur)
 const FORMES={
@@ -59,18 +62,18 @@ function bouteille(b){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'longue
  <g transform="translate(0 ${y+7})" fill="none" stroke="${or}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(8 0) scale(.8)" d="${EMB[(h>>>4)%EMB.length]}"/></g>
  <text text-anchor="middle" font-family="Celte2,Georgia,serif" font-size="${px.toFixed(1)}" fill="${encre}">${l.map((x,i)=>`<tspan x="40" y="${(cm+px*.3+(i-(l.length-1)/2)*px*1.05).toFixed(1)}">${esc(x)}</tspan>`).join('')}</text>
  ${b.abv?`<text x="40" y="${y+H-9}" text-anchor="middle" font-family="Alegreya,Georgia,serif" font-weight="700" font-size="7" fill="${encre}">${fr(b.abv)} %</text>`:''}`;
- return `<svg class="bt-svg" viewBox="0 0 80 240" aria-hidden="true"><ellipse cx="40" cy="235" rx="36" ry="6" fill="url(#v-sol)"/>${seule}${contenu}
- <path d="${F.d}" fill="url(#v-ombre)"/><path d="M${x0+5} ${y-3}V${y+H+8}" stroke="#fff" stroke-opacity=".3" stroke-width="2.500" stroke-linecap="round"/><path d="M35 ${capsuleH+10}V${F.col[0]+18}" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/></svg>`}
+ return `<svg class="bt-svg" viewBox="0 0 80 240" aria-hidden="true"><ellipse cx="40" cy="235" rx="36" ry="6" fill="url(#v-sol)"/>${seule}<g transform="rotate(${(((t.h>>>3)%9-4)*.4).toFixed(1)} 40 ${y+H/2})">${contenu}</g>
+ <path d="${F.d}" fill="url(#v-ombre)"/><path d="M${x0+5} ${y-3}V${y+H+8}" stroke="#fff" stroke-opacity=".16" stroke-width="2" stroke-linecap="round"/><path d="M35 ${capsuleH+10}V${F.col[0]+18}" stroke="#fff" stroke-opacity=".24" stroke-width="1.700" stroke-linecap="round"/></svg>`}
 
 /* ---------- décor ---------- */
-const VOUTE=(()=>{const T=['#8a6f55','#78604b','#957a5d','#6d5744','#83694f'],n=13;let s='';const P=(r,ry,a)=>[(180+r*Math.cos(a)).toFixed(1),(128-ry*Math.sin(a)).toFixed(1)].join(' ');
- for(let i=0;i<n;i++){const a=Math.PI*(1-i/n),b=Math.PI*(1-(i+1)/n),k=i===6;s+=`<path d="M${P(160,92,a)}L${P(k?190:183,k?126:118,a)}L${P(k?190:183,k?126:118,b)}L${P(160,92,b)}Z" fill="${k?'#a38762':T[i*3%5]}" stroke="#1d120b" stroke-width="2.500" stroke-linejoin="round"/>`}
- return `<svg class="voute" viewBox="0 0 360 128" aria-hidden="true"><defs><radialGradient id="lueur" cx=".5" cy=".62" r=".6"><stop offset="0" stop-color="#ffcf7a" stop-opacity=".95"/><stop offset=".25" stop-color="#e8963a" stop-opacity=".5"/><stop offset="1" stop-color="#2a1509" stop-opacity="0"/></radialGradient></defs>
+const VOUTE=(()=>{const T=['#7c6f60','#6c6054','#857767','#635849','#75695a'],n=13;let s='';const P=(r,ry,a)=>[(180+r*Math.cos(a)).toFixed(1),(128-ry*Math.sin(a)).toFixed(1)].join(' ');
+ for(let i=0;i<n;i++){const a=Math.PI*(1-i/n),b=Math.PI*(1-(i+1)/n),k=i===6;s+=`<path d="M${P(160,92,a)}L${P(k?190:183,k?126:118,a)}L${P(k?190:183,k?126:118,b)}L${P(160,92,b)}Z" fill="${k?'#8d7f6c':T[i*3%5]}" stroke="#1d120b" stroke-width="2.500" stroke-linejoin="round"/>`}
+ return `<svg class="voute" viewBox="0 0 360 128" aria-hidden="true"><defs><radialGradient id="lueur" cx=".5" cy=".62" r=".6"><stop offset="0" stop-color="#d9b67c" stop-opacity=".34"/><stop offset=".45" stop-color="#a98050" stop-opacity=".12"/><stop offset="1" stop-color="#2a1f16" stop-opacity="0"/></radialGradient></defs>
  <path d="M20 129A160 92 0 0 1 340 129Z" fill="#0e0703" opacity=".6"/><path d="M20 129A160 92 0 0 1 340 129Z" fill="url(#lueur)"/>${s}
- <path d="M180 36V62" stroke="#120a05" stroke-width="2"/><path d="M168 70q12-16 24 0z" fill="#1c100a"/><path d="M169 70h22l-3 28h-16z" fill="#ffd98a"/><path d="M180 78c5 6 4 14 0 16-4-2-5-10 0-16z" fill="#fff6d8"/><path d="M169 70h22l-3 28h-16zM180 70v28" fill="none" stroke="#1c100a" stroke-width="2"/><path d="M168 98h24v4h-24z" fill="#1c100a"/></svg>`})();
-const TONNEAU=x=>`<g transform="translate(${x} 0)"><circle cx="50" cy="50" r="47" fill="#26130a"/><circle cx="50" cy="50" r="43" fill="#7a4a27"/>${[14,26,38,50,62,74,86].map((v,i)=>{const d=Math.sqrt(Math.max(0,41*41-(v-50)**2));return `<path d="M${v} ${50-d}V${50+d}" stroke="#3b2010" stroke-width="1.800"/>`}).join('')}<circle cx="50" cy="50" r="43" fill="none" stroke="#4d4640" stroke-width="5"/><circle cx="50" cy="50" r="45.500" fill="none" stroke="#8b8278" stroke-width="1"/><path d="M12 44H88V58H12z" fill="#5a3318" stroke="#2c170d"/><circle cx="50" cy="78" r="4" fill="#cfa255"/><path d="M47 78h6v12h-6z" fill="#cfa255"/></g>`;
+ <path d="M180 36V62" stroke="#120a05" stroke-width="2"/><path d="M168 70q12-16 24 0z" fill="#1c100a"/><path d="M169 70h22l-3 28h-16z" fill="#d8bd88"/><path d="M180 78c5 6 4 14 0 16-4-2-5-10 0-16z" fill="#efe2c0"/><path d="M169 70h22l-3 28h-16zM180 70v28" fill="none" stroke="#1c100a" stroke-width="2"/><path d="M168 98h24v4h-24z" fill="#1c100a"/></svg>`})();
+const TONNEAU=x=>`<g transform="translate(${x} 0)"><circle cx="50" cy="50" r="47" fill="#26130a"/><circle cx="50" cy="50" r="43" fill="#5f4531"/>${[14,26,38,50,62,74,86].map((v,i)=>{const d=Math.sqrt(Math.max(0,41*41-(v-50)**2));return `<path d="M${v} ${50-d}V${50+d}" stroke="#3b2010" stroke-width="1.800"/>`}).join('')}<circle cx="50" cy="50" r="43" fill="none" stroke="#4d4640" stroke-width="5"/><circle cx="50" cy="50" r="45.500" fill="none" stroke="#8b8278" stroke-width="1"/><path d="M12 44H88V58H12z" fill="#4a3424" stroke="#2c170d"/><circle cx="50" cy="78" r="4" fill="#8f7449"/><path d="M47 78h6v12h-6z" fill="#8f7449"/></g>`;
 const SOL=`<svg class="sol" viewBox="0 0 360 112" aria-hidden="true"><path d="M0 92H360V112H0z" fill="#1a0f08"/>${TONNEAU(18)}${TONNEAU(130)}${TONNEAU(242)}<path d="M0 96H360" stroke="#000" stroke-opacity=".5" stroke-width="3"/></svg>`;
-const ligne=(b,extra='')=>{const it=S.items[b.id];return `<button class="lig" data-id="${esc(b.id)}">${capsule(b)}<div><b>${esc(b.nom)}</b><span>${drapeau(b.pays)} ${esc(b.br||'Brasserie inconnue')}</span><span>${esc(STY[b.style]?.nom)}${it?.qty?`<br><span class="ok" style="display:inline">En cave</span>`:''}</span>${extra}</div><em>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':''}</em></button>`};
+const ligne=(b,extra='')=>{const it=S.items[b.id];return `<button class="lig" data-id="${esc(b.id)}">${verre(b)}<div><b>${esc(b.nom)}</b><span>${esc([b.br||'Brasserie inconnue',nomPays(b.pays)].filter(Boolean).join(', '))}</span><span>${esc(STY[b.style]?.nom)}${it?.qty?`<br><span class="ok" style="display:inline">En cave</span>`:''}</span>${extra}</div><em>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':''}</em></button>`};
 const etoiles=n=>`<span style="color:light-dark(#a8741d,#cfa255);font-size:17px" aria-label="${fr(n)} sur 5">${'★'.repeat(Math.floor(n))}${n%1?'½':''}</span>`;
 
 /* ---------- vues ---------- */
@@ -92,7 +95,7 @@ function rCave(){
   const total=Math.max(6,Math.ceil((c.length+1)/3)*3);
   h+=VOUTE+'<div class="niche">';
   for(let i=0;i<total;i+=3){const r=[c[i],c[i+1],c[i+2]];
-   h+='<div class="rang">'+r.map((x,k)=>x?`<button class="place${nouveau===x.b.id?' pop':''}" data-id="${esc(x.b.id)}" aria-label="${esc(x.b.nom)}">${bouteille(x.b)}</button>`:`<button class="place vide" data-aller aria-label="Place libre, ajouter une bière">${i+k===c.length?'<i>+</i>':''}</button>`).join('')+'</div><div class="noms">'+r.map(x=>x?`<div><span>${esc(x.b.nom)}</span><button class="bue" data-bue="${esc(x.b.id)}" aria-label="J'ai bu ${esc(x.b.nom)}">Bue</button></div>`:'<div></div>').join('')+'</div>'}
+   h+='<div class="rang">'+r.map((x,k)=>x?`<button class="place${nouveau===x.b.id?' pop':''}" data-id="${esc(x.b.id)}" aria-label="${esc(x.b.nom)}">${bouteille(x.b)}</button>`:`<button class="place vide" data-aller aria-label="Place libre, ajouter une bière">${i+k===c.length?'<i>ajouter une bière</i>':''}</button>`).join('')+'</div><div class="noms">'+r.map(x=>x?`<div><span>${esc(x.b.nom)}</span><button class="bue" data-bue="${esc(x.b.id)}" aria-label="J'ai bu ${esc(x.b.nom)}">Bue</button></div>`:'<div></div>').join('')+'</div>'}
   h+=SOL+'</div>';
   $('cave-corps').innerHTML=h;nouveau=null}
  else $('cave-corps').innerHTML=g.length?g.map(x=>`<div class="ligx">${ligne(x.b,(x.it.rating?etoiles(x.it.rating):'')+(x.it.note?`<q>${esc(x.it.note)}</q>`:''))}<button class="oter" data-oter="${esc(x.b.id)}" aria-label="Enlever ${esc(x.b.nom)} des bières goûtées">✕</button></div>`).join(''):`<div class="vid"><h2>Aucune bière goûtée</h2><p>Touche « Bue » sous une bouteille de ta cave, ou donne une note à une bière : elle apparaîtra ici.</p><button class="bt jaune" data-aller>Ouvrir le catalogue</button></div>`}
@@ -111,13 +114,14 @@ function plus(n=60){if(montre>=res.length)return;$('liste').insertAdjacentHTML('
 new IntersectionObserver(e=>e[0].isIntersecting&&vue==='catalogue'&&plus(),{rootMargin:'900px'}).observe($('fin'));
 
 /* ---------- menu ---------- */
-const PICTO={cave:'<path d="M3 21V11a9 8 0 0 1 18 0v10zM6 21V12a6 5.500 0 0 1 12 0v9M6 16h12M9 16v-3M12 16v-4M15 16v-3"/>',gout:'<path d="M6 7h9v13H6zM15 10h3.500v6H15M6 7a3 3 0 0 1 3-4 3.500 3.500 0 0 1 5 1 2.500 2.500 0 0 1 1 3M9 11v5M12 11v5"/>',cat:'<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/>',bars:'<path d="M4 21V9M20 21V9M2 9l2-5h16l2 5zM8 21v-8h8v8M4 21h16M12 13v8"/>',bilan:'<path d="M4 20h16M6 20v-6h3v6M11 20V6h3v14M16 20v-9h3v9"/>'};
-const enseigne=(att,pic,t,s,cl='')=>`<button class="enseigne ${cl}" ${att}><svg viewBox="0 0 24 24" aria-hidden="true">${pic}</svg><span><b>${esc(t)}</b><span>${esc(s)}</span></span></button>`;
-function rMenu(){const c=entrees().filter(x=>x.it.qty>0).length,b=lesBars();
- $('menu-corps').innerHTML=enseigne('data-menu="cave"',PICTO.cave,'Ma cave',c?pl(c,'bière')+' sur les étagères':'Encore vide, à toi de la remplir')
- +enseigne('data-menu="catalogue"',PICTO.cat,'Catalogue',pl(tous.length,'bière')+' du monde entier','verte')
- +enseigne('data-menu="bars"',PICTO.bars,'Bars',`${pl(b.length,'bar')} dans ${pl(villes(b).length,'ville')}`,'bord')
- +enseigne('data-menu="bilan"',PICTO.bilan,'Bilan','Statistiques et sauvegarde')}
+// Les bières bues, comptées au crayon comme sur un sous-bock
+function batons(n){const m=Math.min(n,20);let s='',x=4;for(let i=0;i<m;i++){const g=i%5,d=(i*37%7-3)*.5;if(g===4){s+=`<path d="M${x-41} ${31+d}L${x+2} ${9-d}"/>`;x+=13}else{s+=`<path d="M${x+d} ${5+d}Q${x+1.500-d} 20 ${x-d*.8} ${36-d}"/>`;x+=10}}return `<svg class="batons" viewBox="0 0 ${Math.max(x,20)} 42" aria-hidden="true">${s}</svg>`}
+const lino=(f,s='')=>`<span class="lino" aria-hidden="true" style="--i:url(img/${f}.webp);${s}"></span>`;
+function rMenu(){const e=entrees(),c=e.filter(x=>x.it.qty>0).length,g=e.filter(x=>goutee(x.it)).length,b=lesBars();
+ $('menu-corps').innerHTML=`<button class="m-cave" data-menu="cave">${lino('cave')}<b>Ma<br>cave</b><small>${c?pl(c,'bière')+' au frais':'encore vide'}</small></button>
+ <button class="m-bars" data-menu="bars">${lino('enseigne')}<b>Bars</b><small>${b.length} adresses entre Quimper et Penmarch</small></button>
+ <button class="m-cat" data-menu="catalogue">${lino('houblon')}<b>Catalogue</b><small>${fr(tous.length,0)} bières</small></button>
+ <button class="m-bilan" data-menu="bilan"><span><b>Bilan</b><small>${g?pl(g,'bière goûtée','bières goûtées'):'rien au compteur'}</small></span>${g?batons(g):''}</button>`}
 
 /* ---------- bars ---------- */
 const ACT={flechettes:['Fléchettes','<circle cx="11" cy="13" r="8"/><circle cx="11" cy="13" r="3.500"/><path d="m11 13 9-9M17 4v3h3"/>'],billard:['Billard','<circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="4"/><path d="M11.500 8.500h1v3"/>'],matchs:['Matchs à la télé','<path d="M3 5h18v12H3zM8 21h8M12 17v4"/><circle cx="12" cy="11" r="3"/>'],concerts:['Concerts','<path d="M9 18V5l11-2v13"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="17.500" cy="16" r="2.500"/>'],karaoke:['Karaoké','<circle cx="15" cy="8" r="5"/><path d="M11 11 4 20M12 4.500l6.500 6.500"/>'],societe:['Jeux de société','<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h0M15.500 8.500h0M12 12h0M8.500 15.500h0M15.500 15.500h0" stroke-width="3"/>'],babyfoot:['Baby-foot','<path d="M3 8h18v9H3zM1 12h22M8 8v9M16 8v9"/>'],flipper:['Flipper','<path d="M6 21V6a6 4 0 0 1 12 0v15zM9 17l3 1.500L15 17"/><circle cx="12" cy="9" r="2"/>'],bowling:['Bowling','<circle cx="9" cy="15" r="6"/><path d="M8 13h0M11 13h0M17 21c2-4 0-6 0-9s1-3 1-5a1.700 1.700 0 0 0-3.400 0"/>'],quiz:['Soirées quiz','<circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-1 .5-1 1-1 2M12 17h0"/>'],terrasse:['Terrasse','<path d="M3 10a9 6 0 0 1 18 0zM12 10v11M8 21h8"/>'],manger:['On peut y manger','<path d="M7 3v8M4.500 3v5a2.500 2.500 0 0 0 5 0V3M7 11v10M17 21V3c-3 2-3 7-3 10h3"/>']};
@@ -159,7 +163,7 @@ async function ajouterPhotos(id,fichiers){let n=0;toast('Ajout en cours…');for
 async function photoPilier(id,f){try{const p=neuf();await poserFichier(p,await reduire(f,900));const v=pilier(id);if(v?.p)oterFichier(v.p);S.bars.piliers[id]={nom:v?.nom||'',p};sauver();toast('Le Pilier d’or est en place');if(d.dataset.bar===id)resterBar(id)}catch{toast('Cette photo ne peut pas être ajoutée. Essaie avec une autre.')}}
 const resterBar=id=>{const y=d.scrollTop;ficheBar(id);d.scrollTop=y};
 const ouvrirFichier=(id,txt,plusieurs)=>`<label class="bt sec ajph">${txt}<input type="file" accept="image/*" data-pour="${id}"${plusieurs?' multiple':''}></label>`;
-function voirPhoto(bar,p){const or=pilier(bar)?.p===p;montrer(`<div class="corps"><button class="bt sec" data-bar="${esc(bar)}" style="width:auto;justify-self:start">‹ Retour au bar</button><img class="grande" data-ph="${esc(p)}" alt="Photo prise au bar ${esc(leBar(bar)?.nom)}"><button class="bt sup" data-phsuppr="${esc(p)}" data-phbar="${esc(bar)}">${or?'Enlever cette photo du Pilier d’or':'Supprimer cette photo'}</button></div>`);chargerPhotos();d.scrollTop=0}
+function voirPhoto(bar,p){const or=pilier(bar)?.p===p;montrer(`<div class="corps"><button class="bt sec" data-bar="${esc(bar)}" style="width:auto;justify-self:start">Retour au bar</button><img class="grande" data-ph="${esc(p)}" alt="Photo prise au bar ${esc(leBar(bar)?.nom)}"><button class="bt sup" data-phsuppr="${esc(p)}" data-phbar="${esc(bar)}">${or?'Enlever cette photo du Pilier d’or':'Supprimer cette photo'}</button></div>`);chargerPhotos();d.scrollTop=0}
 function supprPhoto(bar,p){if(pilier(bar)?.p===p)delete S.bars.piliers[bar];else S.bars.photos[bar]=album(bar).filter(x=>x!==p);oterFichier(p);sauver();toast('Photo supprimée');ficheBar(bar)}
 const toutesPhotos=b=>[...Object.values(b.photos).flat(),...Object.values(b.piliers).map(x=>x.p)].filter(Boolean);
 
@@ -177,14 +181,14 @@ const villes=l=>[...new Set(l.map(b=>b.v))];
 const aPression=b=>b.bi.length||b.lib;
 const triBar=n=>n.replace(/^(Le|La|Les|L'|Au) ?/,'');
 function rBars(){const l=lesBars();
- if(!ville){$('bars-titre').textContent='Bars';$('bars-sous').textContent='Choisis ta ville';
-  $('bars-corps').innerHTML=villes(l).map((v,i)=>enseigne(`data-ville="${esc(v)}"`,PICTO.bars,v,pl(l.filter(b=>b.v===v).length,'bar'),['','bord','verte'][i%3])).join('')
+ if(!ville){$('bars-titre').textContent='Bars';$('bars-sous').textContent='De Quimper à la pointe';
+  $('bars-corps').innerHTML=`<div class="villes">${villes(l).map(v=>`<button data-ville="${esc(v)}">${lino({Quimper:'quimper','Bénodet':'benodet',Fouesnant:'fouesnant',Penmarch:'penmarch'}[v]||'ville')}<span><b>${esc(v)}</b><small>${pl(l.filter(b=>b.v===v).length,'bar')}</small></span></button>`).join('')}</div>`
    +`<div class="bas">${l.some(b=>b.perso)?'<button class="bt sec" id="b-partage">Envoyer mes ajouts de bars</button>':''}<button class="bt" id="b-bar">Ajouter un bar oublié</button><p>Listes établies en décembre 2026 avec OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL), les offices de tourisme et des annuaires. Un bar a pu fermer ou changer depuis.</p></div>`;return}
  const m=l.filter(b=>b.v===ville).sort((a,b)=>estFavori(b.id)-estFavori(a.id)||triBar(a.nom).localeCompare(triBar(b.nom),'fr'));
  const f=[['','Tous'],...(m.some(aPression)?[['pression','Pressions connues']]:[]),...Object.entries(ACT).filter(([k])=>m.some(b=>b.act.includes(k))).map(([k,a])=>[k,a[0]])];if(!f.some(x=>x[0]===filtreBar))filtreBar='';
  const vus=m.filter(b=>!filtreBar||(filtreBar==='pression'?aPression(b):b.act.includes(filtreBar)));
  $('bars-titre').textContent=ville;$('bars-sous').textContent=pl(vus.length,'bar');
- $('bars-corps').innerHTML=`<button class="retour" data-villes>‹ Toutes les villes</button><div class="puces">${f.map(([k,n])=>`<button data-fb="${k}" aria-pressed="${k===filtreBar}">${n}</button>`).join('')}</div>`
+ $('bars-corps').innerHTML=`<button class="retour" data-villes>Toutes les villes</button><div class="puces">${f.map(([k,n])=>`<button data-fb="${k}" aria-pressed="${k===filtreBar}">${n}</button>`).join('')}</div>`
   +`<button class="bt sec" id="b-pos" style="margin-bottom:12px"${posRefus&&!pos?'':' hidden'}>Afficher les distances</button>`
   +(vus.map(b=>{const jeux=b.act.filter(a=>a!=='terrasse'&&a!=='manger'&&actNom(a)),noms=[...(aPression(b)?['Pressions connues']:[]),...jeux.map(actNom)];return `<div class="barx"><button class="bar" data-bar="${esc(b.id)}"><b>${esc(b.nom)}</b><span>${esc(b.adr||'Adresse à compléter')}</span><span class="pied"><span class="pictos"${noms.length?` role="img" aria-label="${esc(noms.join(', '))}"`:''}>${aPression(b)?`<svg viewBox="0 0 24 24" aria-hidden="true">${CHOPE}</svg>`:''}${jeux.map(actPicto).join('')}</span><small data-km="${esc(b.id)}">${txtKm(b)}</small></span></button>${btFavori(b.id,b.nom)}</div>`}).join('')||'<div class="vid"><h2>Aucun bar</h2><p>Aucun bar connu avec ce filtre pour le moment.</p></div>')
   +`<div class="bas"><button class="bt" id="b-bar">Ajouter un bar oublié</button></div>`;localiser();if(pos)situer()}
@@ -192,7 +196,7 @@ function ficheBar(id){const b=leBar(id);if(!b)return;ouvert=null;retourBar='';co
  const pression=(b.lib?`<p class="acompl">${esc(b.lib)}.</p>`:'')
   +b.bi.map(([n,k])=>{const x=k&&biere(k);return x?ligne(x):`<div class="libre"><div>${esc(n)}<small>Pas de fiche précise dans le catalogue</small></div></div>`}).join('')
   +(b.bi.length?`<p class="src" style="margin-top:8px">${info?.bi||ajouteBar(id)?'Liste complétée par toi.':`Relevé ${b.date?'de '+esc(b.date):'non daté'}, les fûts ont pu changer.`}</p>`:b.lib?'':'<p class="acompl">À compléter : aucune source ne donne les pressions de ce bar.</p>');
- montrer(`<div class="une"><h2 style="padding:18px 40px 0">${esc(b.nom)}</h2><p>${esc([b.adr,b.v].filter(Boolean).join(', '))}</p><p data-km="${esc(id)}">${txtKm(b)}</p>${btFavori(id,b.nom,'large')}</div><div class="corps">
+ montrer(`<div class="une lieu"><h2>${esc(b.nom)}</h2><p>${esc([b.adr,b.v].filter(Boolean).join(', '))}</p><p data-km="${esc(id)}">${txtKm(b)}</p>${btFavori(id,b.nom,'large')}</div><div class="corps">
  ${b.doute&&!info?'<p class="acompl">Adresse trouvée dans une source ancienne ou incomplète : vérifie que le bar est toujours ouvert.</p>':''}${b.note?`<p>${esc(b.note)}</p>`:''}
  <div><h3>À la pression</h3>${pression}<div id="zone-p"><button class="bt sec plus" data-pplus>+ Ajouter une pression</button></div></div>
  <div><h3>Sur place</h3>${act.length?`<ul class="acts">${act.map(a=>`<li>${actPicto(a)}${esc(actNom(a))}</li>`).join('')}</ul>${info?.act||ajouteBar(id)?'':'<p class="src" style="margin-top:8px">Il peut y avoir d’autres activités non signalées.</p>'}`:'<p class="acompl">À compléter : aucune activité signalée.</p>'}<div id="zone-a"><button class="bt sec plus" data-aplus>+ Ajouter une activité</button></div></div>
@@ -247,9 +251,8 @@ function rListe2(){for(const el of document.querySelectorAll('#liste .lig,#off .
 d.addEventListener('click',e=>{if(e.target===d)d.close()});
 function fiche(id,bar=''){const b=biere(id);if(!b)return;ouvert=id;retourBar=bar||'';delete d.dataset.bar;const it=S.items[id]||{qty:0,rating:0,note:'',bues:[]},s=STY[b.style]||STY.inconnu;
  const infos=[['Brasserie',b.br],['Ville',b.ville],['Pays',nomPays(b.pays)],['Style',s.nom],['Famille',FAM[s.fam]],['Alcool',b.abv||b.style==='sansalcool'?fr(b.abv,2)+' %':''],['Contenance',b.cont],['Code-barres',b.code]];
- montrer(`<div class="une"><div id="hero">${hero(b)}</div><h2>${esc(b.nom)}</h2><p>${esc([b.br,nomPays(b.pays)].filter(Boolean).join(', '))} ${drapeau(b.pays)}</p>
- <div class="chif"><div><b>${b.abv||b.style==='sansalcool'?fr(b.abv)+'°':'?'}</b><small>alcool</small></div><div><b><svg width="26" height="26" style="vertical-align:-3px"><circle cx="13" cy="13" r="11" fill="${s.col}" stroke="#fff" stroke-width="2"/></svg></b><small>robe</small></div></div></div>
- <div class="corps">${retourBar?`<button class="bt sec" data-bar="${esc(retourBar)}">‹ Retour au bar ${esc(leBar(retourBar)?.nom)}</button>`:''}<div class="actions" id="act">${actions(id)}</div>
+ montrer(`<div class="une biere"><div id="hero">${hero(b)}</div><div><h2>${esc(b.nom)}</h2><p>${esc([b.br,b.ville,nomPays(b.pays)].filter(Boolean).join(', '))}</p>${b.abv||b.style==='sansalcool'?`<p class="deg">${fr(b.abv)}° d'alcool</p>`:''}<p class="robe">${verre(b)}${esc(s.nom)}</p></div></div>
+ <div class="corps">${retourBar?`<button class="bt sec" data-bar="${esc(retourBar)}">Retour au bar ${esc(leBar(retourBar)?.nom)}</button>`:''}<div class="actions" id="act">${actions(id)}</div>
  <div><h3>Mon avis</h3><div class="nl"><div class="note"><span>★★★★★</span><span class="p" id="np" style="width:${it.rating*20}%">★★★★★</span><input id="nr" type="range" min="0" max="5" step="0.5" value="${it.rating}" aria-label="Note sur 5"></div><b id="nt">${it.rating?fr(it.rating)+'/5':'Pas notée'}</b></div>
  <textarea id="nn" maxlength="2000" aria-label="Mon commentaire" placeholder="Goût, occasion, avec qui, où l'acheter…">${esc(it.note)}</textarea>
  <p class="src" id="bues">${txtBues(it)}</p></div>
