@@ -16,15 +16,15 @@
 </defs></svg>
 <main>
 <section id="menu">
- <header class="tete"><h1 class="lino" role="img" aria-label="Beer2.0 byLouis. Cave, bières et bars" style="--i:url(img/logo.webp)"></h1></header>
+ <header class="tete"><h1><img src="img/logo.webp" width="720" height="533" alt="Beer2.0 byLouis. Cave, bières et bars"></h1></header>
  <div class="wrap carte" id="menu-corps"></div>
 </section>
 <section id="cave" hidden>
- <div class="porte"><header><h1>Ma cave</h1><p id="cave-res">&nbsp;</p></header>
+ <div class="porte"><header><img class="ecu" src="img/e-cave.webp" width="420" height="363" alt=""><h1>Ma cave</h1><p id="cave-res">&nbsp;</p></header>
  <div class="seg"><button id="seg-cave" aria-pressed="true">En cave</button><button id="seg-gout" aria-pressed="false">Goûtées</button></div><div id="cave-corps"></div></div>
 </section>
 <section id="catalogue" hidden>
- <header class="tete"><div class="wrap"><h1>Catalogue</h1></div></header>
+ <header class="tete"><div class="wrap"><img class="ecu" src="img/e-catalogue.webp" width="420" height="363" alt=""><h1>Catalogue</h1></div></header>
  <div class="outils"><div class="wrap">
   <div class="rech"><input id="q" type="search" placeholder="Bière, brasserie, ville…" aria-label="Chercher une bière" autocomplete="off" autocapitalize="off" enterkeyhint="search"><button id="b-filtres" aria-expanded="false">Filtres</button></div>
   <div class="puces" id="fam"></div>
@@ -38,7 +38,7 @@
   <div class="bas"><div id="off"></div><button class="bt sec" id="b-ligne">Chercher sur Open Food Facts</button><button class="bt" id="b-ajout">Ajouter une bière à la main</button></div></div>
 </section>
 <section id="bars" hidden>
- <header class="tete"><div class="wrap"><h1 id="bars-titre">Bars</h1><p id="bars-sous"></p></div></header>
+ <header class="tete"><div class="wrap"><img class="ecu" src="img/e-bars.webp" width="420" height="363" alt=""><h1 id="bars-titre">Bars</h1><p id="bars-sous"></p></div></header>
  <div class="wrap" id="bars-corps"></div>
 </section>
 <section id="bilan" hidden>
@@ -48,9 +48,9 @@
 </main>
 <nav aria-label="Navigation"><div>
 <button data-v="menu" aria-current="page"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6"/></svg>Menu</button>
-<button data-v="cave"><svg viewBox="0 0 24 24"><path d="M3 8h18v12H3zM8 5h8v3H8zM3 14h18M9 8v12M15 8v12"/></svg>Ma cave</button>
-<button data-v="catalogue"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4.5 4.5"/></svg>Catalogue</button>
-<button data-v="bars"><svg viewBox="0 0 24 24"><path d="M5 8h11v12H5zM16 11h4v6h-4M5 8a3 3 0 0 1 3-4 4 4 0 0 1 6 0 3 3 0 0 1 2 4M9 12v5M12.500 12v5"/></svg>Bars</button>
+<button data-v="cave"><svg viewBox="0 0 24 24"><path d="M6 3h3v5c0 2 2 2.500 2 5v8H4v-8c0-2.500 2-3 2-5zM4 14.500h7M4 18h7M15.500 7H18v4c0 1.500 2 2 2 4v6h-6.500v-6c0-2 2-2.500 2-4z"/></svg>Ma cave</button>
+<button data-v="catalogue"><svg viewBox="0 0 24 24"><path d="M12 2v3M12 5c-4-2-6 0-7 2 3 1 5 0 7-2 2 2 4 3 7 2-1-2-3-4-7-2M7 8c-1 6 1 11 5 14 4-3 6-8 5-14M7 12c2 0 4 1 5 3 1-2 3-3 5-3M8 16.500c2 0 3 .8 4 2.500 1-1.700 2-2.500 4-2.500M12 8.500l-2 2.500M12 8.500l2 2.500"/></svg>Catalogue</button>
+<button data-v="bars"><svg viewBox="0 0 24 24"><path d="M5 21C4 14 5 8 8 3c3 0 3.500 3 6 3s2.500-2 4.500-2 1.500 2.500.5 3.500C18 14 12 19 5 21zM9 7v11.500M12 7.500v9M15 8v6"/></svg>Bars</button>
 <button data-v="bilan"><svg viewBox="0 0 24 24"><path d="M4 20v-7h4v7zM10 20V4h4v16zM16 20V9h4v11z"/></svg>Bilan</button>
 </div></nav>
 <dialog id="dlg" aria-label="Fiche de la bière"></dialog>
