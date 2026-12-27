@@ -32,7 +32,7 @@ const DENTS=(()=>{let p='';for(let i=0;i<84;i++){const a=i/84*2*Math.PI,r=47+2.6
 const hache=s=>{let h=7;for(const c of s)h=(h*31+c.codePointAt(0))>>>0;return h};
 function capsule(b){const [f,t]=TEINTES[hache(b.br||b.nom)%TEINTES.length];
  const mots=b.nom.replace(/[()«»"0-9%.,]/g,' ').split(/[\s\-'’]+/).filter(m=>m&&!/^(la|le|les|de|du|des|the|a|l|d|of|and|et|bière|biere|brasserie|brewery|st|s)$/i.test(m));
- const m=(mots[0]||b.nom).slice(0,11),taille=Math.min(29,Math.floor(150/Math.max(m.length,3)));
+ const m=(mots[0]||b.nom).slice(0,11),taille=Math.min(24,Math.floor(108/Math.max(m.length,3)));
  return `<svg class="cap" viewBox="0 0 100 100" aria-hidden="true"><path d="${DENTS}" fill="${f}"/><path d="${DENTS}" fill="#000" opacity=".22"/><circle cx="50" cy="50" r="41" fill="${f}"/><circle cx="50" cy="50" r="35" fill="none" stroke="${STY[b.style]?.col||'#d9a43a'}" stroke-width="4"/><path d="M19 39A33 33 0 0 1 45 15" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".5"/><text x="50" y="${50+taille*.33}" font-size="${taille}" text-anchor="middle" fill="${t}">${esc(m)}</text></svg>`}
 /* ---------- bouteilles ---------- */
 // Chaque forme : contour du verre, haut du goulot, étiquette (y, hauteur, demi-largeur)
@@ -48,7 +48,7 @@ function typeBouteille(b){const s=b.style,h=hache(b.nom+b.br),n=plat(b.nom+' '+b
  return {forme,verre,h}}
 function couper(nom,max){const l=[];for(const m of nom.split(/\s+/)){const d=l.at(-1);if(d&&(d+' '+m).length<=max)l[l.length-1]=d+' '+m;else l.push(m)}if(l.length>3){l.length=3;l[2]=l[2].slice(0,max-1)+'…'}return l}
 function bouteille(b){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'longue':t.forme],[y,H,w]=F.e,h=hache(b.br||b.nom),[fond,encre]=TEINTES[h%TEINTES.length],or=fond==='#b98a3a'?'#5a1620':'#cfa255';
- const l=couper(b.nom,10),px=Math.min(13,(w*2-5)/(Math.max(...l.map(x=>x.length))*.5)),x0=40-w,L=w*2;
+ const l=couper(b.nom,10),px=Math.min(13,(w*2-5)/(Math.max(...l.map(x=>x.length))*.72)),x0=40-w,L=w*2;
  const et=[`<rect x="${x0}" y="${y}" width="${L}" height="${H}" rx="3" F/>`,`<ellipse cx="40" cy="${y+H/2}" rx="${w}" ry="${H/2}" F/>`,`<path d="M${x0} ${y+12}Q40 ${y-10} ${40+w} ${y+12}V${y+H-8}Q40 ${y+H+8} ${x0} ${y+H-8}Z" F/>`,`<path d="M${x0} ${y}H${40+w}V${y+H*.62}Q${40+w} ${y+H*.86} 40 ${y+H}Q${x0} ${y+H*.86} ${x0} ${y+H*.62}Z" F/>`][t.h%4];
  const verre=`<path d="${F.d}" fill="url(#v-${t.verre})"/>`,capsuleH=F.h,cm=y+H*.56;
  const bouchon=t.forme==='clip'?`<path d="M33 ${capsuleH}q7-14 14 0z" fill="#efe7d6"/><path d="M31 ${capsuleH+12}L33 ${capsuleH-3}Q40 ${capsuleH-12} 47 ${capsuleH-3}L49 ${capsuleH+12}" fill="none" stroke="#b9b2a4" stroke-width="1.600"/><rect x="31" y="${capsuleH-1}" width="18" height="3" fill="#8a2030"/>`
@@ -57,7 +57,7 @@ function bouteille(b){const t=typeBouteille(b),F=FORMES[t.forme==='clip'?'longue
  const seule=verre+(t.forme==='grande'?'':`<rect x="32" y="${F.col[0]}" width="16" height="${F.col[1]}" fill="${fond}"/><rect x="32" y="${F.col[0]}" width="16" height="1.500" fill="${or}"/><rect x="32" y="${F.col[0]+F.col[1]-1.500}" width="16" height="1.500" fill="${or}"/>`)+bouchon;
  const contenu=`${et.replace('F/>',`fill="${fond}" stroke="${or}" stroke-width="1.600"/>`)}
  <g transform="translate(0 ${y+7})" fill="none" stroke="${or}" stroke-width="1.300" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(8 0) scale(.8)" d="${EMB[(h>>>4)%EMB.length]}"/></g>
- <text text-anchor="middle" font-family="Playball,Georgia,serif" font-size="${px.toFixed(1)}" fill="${encre}">${l.map((x,i)=>`<tspan x="40" y="${(cm+px*.3+(i-(l.length-1)/2)*px*1.05).toFixed(1)}">${esc(x)}</tspan>`).join('')}</text>
+ <text text-anchor="middle" font-family="Celte2,Georgia,serif" font-size="${px.toFixed(1)}" fill="${encre}">${l.map((x,i)=>`<tspan x="40" y="${(cm+px*.3+(i-(l.length-1)/2)*px*1.05).toFixed(1)}">${esc(x)}</tspan>`).join('')}</text>
  ${b.abv?`<text x="40" y="${y+H-9}" text-anchor="middle" font-family="Alegreya,Georgia,serif" font-weight="700" font-size="7" fill="${encre}">${fr(b.abv)} %</text>`:''}`;
  return `<svg class="bt-svg" viewBox="0 0 80 240" aria-hidden="true"><ellipse cx="40" cy="235" rx="36" ry="6" fill="url(#v-sol)"/>${seule}${contenu}
  <path d="${F.d}" fill="url(#v-ombre)"/><path d="M${x0+5} ${y-3}V${y+H+8}" stroke="#fff" stroke-opacity=".3" stroke-width="2.500" stroke-linecap="round"/><path d="M35 ${capsuleH+10}V${F.col[0]+18}" stroke="#fff" stroke-opacity=".45" stroke-width="2" stroke-linecap="round"/></svg>`}
@@ -204,7 +204,7 @@ function ficheBar(id){const b=leBar(id);if(!b)return;ouvert=null;retourBar='';co
  ${b.src?`<p class="src">Sources : ${esc(b.src.join(', '))}.</p>`:''}</div>`);d.dataset.bar=id;chargerPhotos();d.scrollTop=0}
 const rFuts=()=>{$('futs').innerHTML=futs.map(([n],i)=>`<div class="fut"><span>${esc(n)}</span><button type="button" data-futoter="${i}" aria-label="Enlever ${esc(n)}">✕</button></div>`).join('')};
 function formBar(id){const b=id?leBar(id):{nom:'',adr:'',v:ville||BARS[0].v,tel:'',h:'',note:'',act:[],bi:[]};futs=b.bi.map(x=>[...x]);ouvert=null;
- montrer(`<form class="corps form" id="fb" data-id="${esc(id||'')}"><h2 style="font-size:32px;padding-right:56px">${id?'Compléter '+esc(b.nom):'Ajouter un bar'}</h2>
+ montrer(`<form class="corps form" id="fb" data-id="${esc(id||'')}"><h2 style="font-size:25px;padding-right:56px">${id?'Compléter '+esc(b.nom):'Ajouter un bar'}</h2>
  <label>Nom du bar<input name="nom" id="fb-nom" required maxlength="80" value="${esc(b.nom)}"></label><label>Ville<input name="v" id="fb-v" required maxlength="60" list="fb-villes" value="${esc(b.v)}"></label><datalist id="fb-villes">${villes(lesBars()).map(v=>`<option value="${esc(v)}">`).join('')}</datalist><label>Adresse<input name="adr" id="fb-adr" maxlength="120" value="${esc(b.adr)}"></label>
  <h3>À la pression</h3><div id="futs"></div><label>Ajouter une bière<input id="fb-q" autocomplete="off" placeholder="Tape son nom"></label><div class="sugg" id="fb-s"></div>
  <h3>Sur place</h3><div class="coche">${Object.entries(ACT).map(([k,a])=>`<label><input type="checkbox" name="act" value="${k}"${b.act.includes(k)?' checked':''}>${a[0]}</label>`).join('')}${b.act.filter(a=>!ACT[a]).map(a=>`<label><input type="checkbox" name="act" value="${esc(a)}" checked>${esc(actNom(a))}</label>`).join('')}</div>
@@ -215,7 +215,7 @@ function suggerer(txt,ici){const Z=$(ici);const q=plat(txt),m=q.split(' ').filte
  Z.innerHTML=l.map(b=>`<button type="button" data-futplus="${esc(b.id)}">${esc(b.nom)} <small>${esc(b.br)}</small></button>`).join('')+`<button type="button" data-futlibre>Ajouter « ${esc(txt.trim())} » tel quel</button>`}
 function garderBar(f){const v=new FormData(f),t=k=>String(v.get(k)||'').trim(),o={nom:t('nom'),v:t('v'),adr:t('adr'),tel:t('tel'),h:t('h'),note:t('note'),act:v.getAll('act'),bi:futs};if(!o.nom||!o.v)return;
  let id=f.dataset.id;if(!id){id='monbar'+Date.now().toString(36);S.bars.custom[id]={id,...o}}else if(ajouteBar(id))Object.assign(S.bars.custom[id],o);else S.bars.infos[id]=o;sauver();toast('Bar enregistré');ficheBar(id)}
-async function partagerBars(){const t='Mes ajouts de bars MyBeerCave\n\n'+lesBars().filter(b=>b.perso).map(b=>`${b.nom} (${[b.adr,b.v].filter(Boolean).join(', ')})\nPressions : ${b.bi.map(x=>x[0]).join(', ')||'à compléter'}\nSur place : ${b.act.map(actNom).filter(Boolean).join(', ')||'à compléter'}${b.h?'\nHoraires : '+b.h.replace(/\n/g,' / '):''}${b.tel?'\nTéléphone : '+b.tel:''}${b.note?'\nRemarque : '+b.note:''}`).join('\n\n');
+async function partagerBars(){const t='Mes ajouts de bars Beer2.0\n\n'+lesBars().filter(b=>b.perso).map(b=>`${b.nom} (${[b.adr,b.v].filter(Boolean).join(', ')})\nPressions : ${b.bi.map(x=>x[0]).join(', ')||'à compléter'}\nSur place : ${b.act.map(actNom).filter(Boolean).join(', ')||'à compléter'}${b.h?'\nHoraires : '+b.h.replace(/\n/g,' / '):''}${b.tel?'\nTéléphone : '+b.tel:''}${b.note?'\nRemarque : '+b.note:''}`).join('\n\n');
  if(navigator.share)try{await navigator.share({text:t});return}catch(x){if(x.name==='AbortError')return}
  try{await navigator.clipboard.writeText(t);toast('Texte copié, colle-le où tu veux')}catch{toast('Le partage ne marche pas sur ce navigateur')}}
 
@@ -238,7 +238,7 @@ async function enLigne(){const q=$('q').value.trim();if(!q)return;const bt=$('b-
  bt.disabled=false;bt.textContent='Chercher sur Open Food Facts'}
 
 /* ---------- fiche ---------- */
-const SRC={0:'Fiche écrite pour MyBeerCave. Le degré peut varier selon le pays et l’année.',1:'Source : Open Beer Database, une base libre qui date de 2010. Certaines infos ont pu changer.',2:'Source : beer.db, base libre du domaine public. Certaines infos ont pu changer.',3:'Source : Open Food Facts, base remplie par des bénévoles.',9:'Bière ajoutée par toi.'};
+const SRC={0:'Fiche écrite pour Beer2.0. Le degré peut varier selon le pays et l’année.',1:'Source : Open Beer Database, une base libre qui date de 2010. Certaines infos ont pu changer.',2:'Source : beer.db, base libre du domaine public. Certaines infos ont pu changer.',3:'Source : Open Food Facts, base remplie par des bénévoles.',9:'Bière ajoutée par toi.'};
 const d=$('dlg');let ouvert=null;
 function item(id){if(tmp.has(id)&&!S.custom[id]){S.custom[id]=tmp.get(id);indexer()}return S.items[id]??={qty:0,rating:0,note:'',bues:[],date:Date.now()}}
 function menage(id){const i=S.items[id];if(i&&!i.qty&&!goutee(i))delete S.items[id]}
@@ -280,7 +280,7 @@ function form(id){const b=id?biere(id):{nom:$('q').value.trim().replace(/^\d+$/,
  const pays=[...new Set(tous.map(x=>x.pays).filter(Boolean))].map(c=>[c,nomPays(c)]).sort((x,y)=>x[1].localeCompare(y[1],'fr'));
  const op=(l,v)=>l.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${esc(n)}</option>`).join('');
  ouvert=null;
- montrer(`<form class="corps form" id="fm" data-id="${esc(id||'')}"><h2 style="font-size:32px;padding-right:56px">${id?'Modifier la fiche':'Ajouter une bière'}</h2>
+ montrer(`<form class="corps form" id="fm" data-id="${esc(id||'')}"><h2 style="font-size:25px;padding-right:56px">${id?'Modifier la fiche':'Ajouter une bière'}</h2>
  <label>Nom de la bière<input name="nom" required maxlength="80" value="${esc(b.nom)}"></label>
  <label>Brasserie<input name="br" maxlength="80" value="${esc(b.br)}"></label>
  <div class="duo"><label>Ville<input name="ville" maxlength="60" value="${esc(b.ville)}"></label><label>Pays<select name="pays"><option value="">Inconnu</option>${op(pays,b.pays)}</select></label></div>
@@ -306,15 +306,15 @@ function rBilan(){const e=entrees(),c=e.filter(x=>x.it.qty>0),g=e.filter(x=>gout
  ${top.length?`<div class="bloc"><h2>Tes mieux notées</h2>${top.map(x=>ligne(x.b,etoiles(x.it.rating))).join('')}</div>`:''}
  ${pays.length?`<div class="bloc"><h2>Pays</h2>${barres(pays)}</div><div class="bloc"><h2>Familles</h2>${barres(fams)}</div>`:'<div class="bloc"><p>Range ou note une première bière pour voir tes pays et tes styles préférés.</p></div>'}
  <div class="bloc"><h2>Sauvegarde</h2><p>Ta cave est enregistrée uniquement sur ce téléphone. Garde une copie de temps en temps pour ne pas la perdre.</p><div class="bas"><button class="bt" id="exp">Sauvegarder ma cave</button><button class="bt sec" id="rest">Restaurer une sauvegarde</button></div></div>
- <div class="bloc"><h2>Le catalogue</h2><p>${fr(tous.length,0)} bières de ${new Set(tous.map(b=>b.pays)).size} pays. Données : fiches MyBeerCave, <a href="https://github.com/brewdega/open-beer-database-dumps">Open Beer Database</a> (licence ODbL), <a href="https://github.com/openbeer">beer.db</a> (domaine public) et <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Bars : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (licence ODbL). Distances à vol d'oiseau, adresses situées avec la Géoplateforme de l'IGN.</p></div>
+ <div class="bloc"><h2>Le catalogue</h2><p>${fr(tous.length,0)} bières de ${new Set(tous.map(b=>b.pays)).size} pays. Données : fiches Beer2.0, <a href="https://github.com/brewdega/open-beer-database-dumps">Open Beer Database</a> (licence ODbL), <a href="https://github.com/openbeer">beer.db</a> (domaine public) et <a href="https://world.openfoodfacts.org">Open Food Facts</a> (licence ODbL). Bars : <a href="https://www.openstreetmap.org/copyright">© contributeurs OpenStreetMap</a> (licence ODbL). Distances à vol d'oiseau, adresses situées avec la Géoplateforme de l'IGN.</p></div>
  <div class="bloc"><p class="src">Réservé aux adultes. L'abus d'alcool est dangereux pour la santé, à consommer avec modération.</p></div>`}
 async function exporter(){if(self!==top){toast('La sauvegarde marche dans la version installée sur ton téléphone.');return}
- const j=new Date(),nom=`mybeercave-${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,'0')}-${String(j.getDate()).padStart(2,'0')}.json`,ph={};for(const p of toutesPhotos(S.bars))try{ph[p]=await lirePhoto(p)}catch{}
- const f=new File([JSON.stringify({appli:'MyBeerCave',...S,fichiers:ph})],nom,{type:'application/json'});
+ const j=new Date(),nom=`beer2.0-${j.getFullYear()}-${String(j.getMonth()+1).padStart(2,'0')}-${String(j.getDate()).padStart(2,'0')}.json`,ph={};for(const p of toutesPhotos(S.bars))try{ph[p]=await lirePhoto(p)}catch{}
+ const f=new File([JSON.stringify({appli:'Beer2.0',...S,fichiers:ph})],nom,{type:'application/json'});
  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f]});return}catch(x){if(x.name==='AbortError')return}}
  const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=nom;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000);toast('Sauvegarde créée')}
-$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let n;try{n=JSON.parse(await f.text());if(n.appli!=='MyBeerCave'||!n.items)throw 0}catch{toast('Ce fichier n’est pas une sauvegarde MyBeerCave.');return}
- montrer(`<div class="corps"><h2 style="font-size:32px;padding-right:56px">Restaurer cette sauvegarde ?</h2><p>Elle contient ${pl(Object.keys(n.items).length,'bière')}. Ta cave actuelle (${pl(entrees().length,'bière')}) sera remplacée.</p><button class="bt" id="oui">Remplacer ma cave</button><button class="bt sec" data-fermer>Annuler</button></div>`);
+$('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;let n;try{n=JSON.parse(await f.text());if(!['Beer2.0','MyBeerCave'].includes(n.appli)||!n.items)throw 0}catch{toast('Ce fichier n’est pas une sauvegarde Beer2.0.');return}
+ montrer(`<div class="corps"><h2 style="font-size:25px;padding-right:56px">Restaurer cette sauvegarde ?</h2><p>Elle contient ${pl(Object.keys(n.items).length,'bière')}. Ta cave actuelle (${pl(entrees().length,'bière')}) sera remplacée.</p><button class="bt" id="oui">Remplacer ma cave</button><button class="bt sec" data-fermer>Annuler</button></div>`);
  $('oui').onclick=()=>{S={v:1,items:{},custom:{},edits:{},photos:{},bars:{custom:{},infos:{},favoris:[],photos:{},piliers:{}},geo:{}};
   const nb=(b,id)=>({...Object.fromEntries(['nom','v','adr','tel','h','note'].filter(k=>id||b?.[k]!==undefined).map(k=>[k,String(b?.[k]||'')])),...(id||Array.isArray(b?.act)?{act:(b.act||[]).filter(actOk)}:{}),...(id||Array.isArray(b?.bi)?{bi:(b.bi||[]).filter(Array.isArray).map(x=>x.slice(0,2).map(String))}:{}),...(id?{id}:{})});
   const okPh=p=>/^[a-z0-9]+$/.test(p)&&/^data:image\/jpeg;base64,/.test(n.fichiers?.[p]||''),nv=n.bars||{};S.bars.favoris=(Array.isArray(nv.favoris)?nv.favoris:[]).map(String);
