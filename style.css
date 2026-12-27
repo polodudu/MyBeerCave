@@ -26,9 +26,9 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 .lino{display:block;background:currentColor;-webkit-mask:var(--i) 0 100%/contain no-repeat;mask:var(--i) 0 100%/contain no-repeat}
 /* menu : un panneau peint, trois emblèmes */
 #menu{background:var(--vert);color:#e4d6b6;min-height:100dvh;margin-bottom:calc(-92px - env(safe-area-inset-bottom));padding:calc(14px + env(safe-area-inset-top)) 0 calc(74px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;justify-content:space-evenly}
-#menu .tete{background:none;padding:0}#menu .tete::after{display:none}#menu h1{width:min(66vw,34dvh,300px);aspect-ratio:760/651;-webkit-mask-position:50%;mask-position:50%}
-.carte{display:flex;flex-wrap:wrap;justify-content:center;gap:clamp(6px,2dvh,20px) clamp(14px,6vw,34px);width:100%;padding:0 14px!important}
-.carte button{border:0;background:none;padding:0;color:inherit;text-align:center}.carte button:first-child{flex:0 0 100%;display:grid;justify-items:center}.carte .lino{width:min(41vw,21.6dvh,190px);aspect-ratio:440/463;-webkit-mask-position:50%;mask-position:50%}.carte button:first-child .lino{width:min(44vw,23.500dvh,204px)}
+#menu .tete{background:none;padding:0}#menu .tete::after{display:none}#menu h1{width:min(62vw,30dvh,290px);aspect-ratio:760/651;-webkit-mask-position:50%;mask-position:50%}
+.carte{display:grid;justify-items:center;gap:clamp(6px,2dvh,22px);padding:0 14px!important}
+.carte button{border:0;background:none;padding:0;color:inherit;text-align:center}.carte img{display:block;width:min(46vw,20dvh,200px);height:auto;aspect-ratio:480/360;object-fit:contain;margin:auto}
 .carte small{display:block;font-size:16px;line-height:1.3;color:#c3bd9f;margin-top:3px}.carte button:active{transform:translateY(2px);opacity:.8}
 /* villes */
 #bars .tete{--c:var(--rouge)}
