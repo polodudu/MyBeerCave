@@ -156,3 +156,4 @@ dialog{background:url(img/grain.webp) 0 0/190px,url(img/papier.webp) 0 0/420px,v
 nav{background:linear-gradient(rgb(20 9 4/.35),rgb(20 9 4/.62)),url(img/bois.webp) 0 60%/512px;box-shadow:0 -4px 9px rgb(0 0 0/.45)}nav button{color:#cdb48d}nav [aria-current=page]{color:#fbeecb}nav [aria-current=page] svg{fill:#8f2a38;stroke:#e6c283}
 @media(prefers-reduced-motion:reduce){.enseigne,.bt{transition:none}}
 .barx:nth-child(3n) .bar{background-position:45% 90%,0 0;background-size:260% 190%,auto}.barx:nth-child(5n) .bar{background-position:5% 35%,0 0;background-size:170% 320%,auto}
+.corps .pilier h3{color:#f0d08c;text-shadow:1px 2px 0 rgb(10 4 1/.8)}
